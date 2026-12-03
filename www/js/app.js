@@ -1,4 +1,5 @@
 (function () {
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
   const {
     ROWS,
     COLS,
