@@ -1,0 +1,21 @@
+{
+  "name": "xiangqi-mobile",
+  "version": "1.0.0",
+  "description": "Cờ Tướng (XiangQi) Mobile App - Capacitor wrapper for XiangQi-Web",
+  "private": true,
+  "scripts": {
+    "sync": "npx cap sync",
+    "sync:from-web": "rm -rf www && cp -R ../XiangQi-Web/web www && npx cap sync",
+    "ios": "npx cap open ios",
+    "android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "appId": "com.xiangqi.mobile",
+  "appName": "Cờ Tướng",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}
