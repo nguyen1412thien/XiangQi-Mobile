@@ -711,10 +711,14 @@
     lines.push(`<g id="trail-group"></g>`);
     boardSvg.innerHTML = lines.join('');
 
-    // Mỗi bên đếm từ phải sang trái theo hướng nhìn của mình.
-    const columns = Array.from({ length: COLS }, (_, column) => column + 1);
-    coordsTop.innerHTML = columns.map((number) => `<span>${number}</span>`).join('');
-    coordsBottom.innerHTML = columns.map((number) => `<span>${COLS + 1 - number}</span>`).join('');
+    // Đánh số cột theo góc nhìn bên Đỏ, kể cả khi bàn cờ lật.
+    const flipped = playerSide === 'b';
+    const labels = Array.from({ length: COLS }, (_, column) => {
+      const number = flipped ? COLS - column : column + 1;
+      return `<span>${number}</span>`;
+    }).join('');
+    coordsTop.innerHTML = labels;
+    coordsBottom.innerHTML = labels;
   }
 
   function render() {
