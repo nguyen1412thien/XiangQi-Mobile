@@ -251,12 +251,12 @@
     return side === 'r' ? 9 - c : c + 1;
   }
 
-  function toNotation(boardBefore, move) {
+  function toNotation(boardBefore, move, { redFileOrder = false } = {}) {
     const piece = boardBefore[move.fromR][move.fromC];
     const info = PIECE_INFO[piece];
     const side = info.side;
-    const fromCol = colToNumber(move.fromC, side);
-    const toCol = colToNumber(move.toC, side);
+    const fromCol = redFileOrder ? move.fromC + 1 : colToNumber(move.fromC, side);
+    const toCol = redFileOrder ? move.toC + 1 : colToNumber(move.toC, side);
 
     let prefix = info.abbr + fromCol;
     // Kiểm tra xem có 2 quân cùng loại trên cùng 1 cột không (trừ Sĩ/Tượng)

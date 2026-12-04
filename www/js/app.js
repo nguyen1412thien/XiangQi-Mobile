@@ -1149,8 +1149,8 @@
       rows.push(`
         <div class="move-row">
           <span class="move-num">${num}.</span>
-          <span class="move-red ${rActive}" data-ply="${i + 1}">${rMove ? rMove.notation + (rMove.inCheck ? '+' : '') : ''}</span>
-          <span class="move-black ${bActive}" data-ply="${i + 2}">${bMove ? bMove.notation + (bMove.inCheck ? '+' : '') : ''}</span>
+          <span class="move-red ${rActive}" data-ply="${i + 1}">${rMove ? toNotation(rMove.boardBefore, rMove.move, { redFileOrder: true }) + (rMove.inCheck ? '+' : '') : ''}</span>
+          <span class="move-black ${bActive}" data-ply="${i + 2}">${bMove ? toNotation(bMove.boardBefore, bMove.move, { redFileOrder: true }) + (bMove.inCheck ? '+' : '') : ''}</span>
         </div>
       `);
     }
