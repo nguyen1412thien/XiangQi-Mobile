@@ -18,12 +18,12 @@
     {
       keys: ['pháo đầu', 'phao dau', 'đương đầu pháo'],
       answer:
-        '**Pháo đầu** (`P2-5` hoặc `P8-5`) là thế khai cuộc tấn công trực diện vào Tốt giữa (Tốt đầu) và uy hiếp thẳng cung Tướng. Điểm mạnh là tạo thế công nhanh, dễ phối hợp Xe lộ 1/9 và Mã. Cách đỡ phổ biến nhất là **Bình phong mã** hoặc **Thuận pháo**.',
+        '**Pháo đầu** (`C2=5` hoặc `C8=5`) là thế khai cuộc tấn công trực diện vào Tốt giữa (Tốt đầu) và uy hiếp thẳng cung Tướng. Điểm mạnh là tạo thế công nhanh, dễ phối hợp Xe và Mã. Cách đỡ phổ biến nhất là **Bình phong mã** hoặc **Thuận pháo**.',
     },
     {
       keys: ['bình phong mã', 'binh phong ma'],
       answer:
-        '**Bình phong mã** là nhảy cả 2 Mã lên lộ 3 và lộ 7 (`M2.3` và `M8.7`) để bảo vệ Tốt đầu, kết hợp dâng Tốt 3 hoặc Tốt 7 mở đường. Đây là thế thủ – phản công vững chắc nhất để chống Pháo đầu.',
+        '**Bình phong mã** là nhảy cả 2 Mã lên lộ 3 và lộ 7 (`H2+3` và `H8+7`) để bảo vệ Tốt đầu, kết hợp dâng Tốt 3 hoặc Tốt 7 mở đường. Đây là thế thủ – phản công vững chắc nhất để chống Pháo đầu.',
     },
     {
       keys: ['thuận pháo', 'thuan phao', 'nghịch pháo', 'nghich phao'],
@@ -33,7 +33,7 @@
     {
       keys: ['tiên nhân chỉ lộ', 'tien nhan chi lo'],
       answer:
-        '**Tiên nhân chỉ lộ** (`B3.1` hoặc `B7.1`) là đẩy Tốt 3 hoặc Tốt 7 lên 1 bước ngay nước đầu. Đây là nước thăm dò cực kỳ linh hoạt: vừa mở đường cho Mã/Pháo, vừa đợi đối phương lộ ý đồ trước khi quyết định công hay thủ.',
+        '**Tiên nhân chỉ lộ** (`P3+1` hoặc `P7+1`) là đẩy Tốt 3 hoặc Tốt 7 lên 1 bước ngay nước đầu. Đây là nước thăm dò cực kỳ linh hoạt: vừa mở đường cho Mã/Pháo, vừa đợi đối phương lộ ý đồ trước khi quyết định công hay thủ.',
     },
     {
       keys: ['phản cung mã', 'phan cung ma'],

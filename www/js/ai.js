@@ -180,6 +180,14 @@
     'T7.5 P2-5': ['M8.7', 'S6.5', 'M2.3'],
   };
 
+  function asLegacyBookMove(notation) {
+    const match = /^([KAEHRCP])([1-9])([+=-])([1-9])$/.exec(notation);
+    if (!match) return notation;
+    const legacyPiece = { K: 'G', A: 'S', E: 'T', H: 'M', R: 'X', C: 'P', P: 'B' };
+    const legacyDirection = { '=': '-', '+': '.', '-': '/' };
+    return `${legacyPiece[match[1]]}${match[2]}${legacyDirection[match[3]]}${match[4]}`;
+  }
+
   function boardKey(board, side) {
     let s = side + '|';
     for (let r = 0; r < 10; r++) {
@@ -886,14 +894,14 @@
     const maxLen = useExpanded ? 6 : 3;
     if (historyNotations.length > maxLen) return null;
 
-    const key = historyNotations.join(' ');
+    const key = historyNotations.map(asLegacyBookMove).join(' ');
     const candidates = (useExpanded && EXPANDED_BOOK[key]) || OPENING_BOOK[key];
     if (!candidates || candidates.length === 0) return null;
 
     const legal = getLegalMoves(board, aiSide);
     const matching = [];
     for (const m of legal) {
-      if (candidates.includes(toNotation(board, m))) matching.push(m);
+      if (candidates.includes(asLegacyBookMove(toNotation(board, m)))) matching.push(m);
     }
     if (matching.length === 0) return null;
     return matching[Math.floor(Math.random() * matching.length)];
@@ -1102,9 +1110,9 @@
     if (moves.length === 0) return { drop: 0, bestMove: null };
 
     if (Array.isArray(historyNotations) && historyNotations.length <= 3) {
-      const key = historyNotations.join(' ');
+      const key = historyNotations.map(asLegacyBookMove).join(' ');
       const book = OPENING_BOOK[key];
-      const actualNote = toNotation(boardBefore, actualMove);
+      const actualNote = asLegacyBookMove(toNotation(boardBefore, actualMove));
       if (book && book.includes(actualNote)) {
         return { drop: 0, bestMove: actualMove };
       }

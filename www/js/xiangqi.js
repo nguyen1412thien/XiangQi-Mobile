@@ -4,21 +4,21 @@
   const COLS = 9;
 
   const PIECE_INFO = {
-    rK: { char: '帥', simp: '帅', name: 'Tướng', abbr: 'G', side: 'r', type: 'K' },
-    rA: { char: '仕', simp: '仕', name: 'Sĩ', abbr: 'S', side: 'r', type: 'A' },
-    rE: { char: '相', simp: '相', name: 'Tượng', abbr: 'T', side: 'r', type: 'E' },
-    rH: { char: '傌', simp: '马', name: 'Mã', abbr: 'M', side: 'r', type: 'H' },
-    rR: { char: '俥', simp: '车', name: 'Xe', abbr: 'X', side: 'r', type: 'R' },
-    rC: { char: '砲', simp: '炮', name: 'Pháo', abbr: 'P', side: 'r', type: 'C' },
-    rP: { char: '兵', simp: '兵', name: 'Tốt', abbr: 'B', side: 'r', type: 'P' },
+    rK: { char: '帥', simp: '帅', name: 'Tướng', abbr: 'K', side: 'r', type: 'K' },
+    rA: { char: '仕', simp: '仕', name: 'Sĩ', abbr: 'A', side: 'r', type: 'A' },
+    rE: { char: '相', simp: '相', name: 'Tượng', abbr: 'E', side: 'r', type: 'E' },
+    rH: { char: '傌', simp: '马', name: 'Mã', abbr: 'H', side: 'r', type: 'H' },
+    rR: { char: '俥', simp: '车', name: 'Xe', abbr: 'R', side: 'r', type: 'R' },
+    rC: { char: '砲', simp: '炮', name: 'Pháo', abbr: 'C', side: 'r', type: 'C' },
+    rP: { char: '兵', simp: '兵', name: 'Tốt', abbr: 'P', side: 'r', type: 'P' },
 
-    bK: { char: '將', simp: '将', name: 'Tướng', abbr: 'G', side: 'b', type: 'K' },
-    bA: { char: '士', simp: '士', name: 'Sĩ', abbr: 'S', side: 'b', type: 'A' },
-    bE: { char: '象', simp: '象', name: 'Tượng', abbr: 'T', side: 'b', type: 'E' },
-    bH: { char: '馬', simp: '马', name: 'Mã', abbr: 'M', side: 'b', type: 'H' },
-    bR: { char: '車', simp: '车', name: 'Xe', abbr: 'X', side: 'b', type: 'R' },
-    bC: { char: '炮', simp: '炮', name: 'Pháo', abbr: 'P', side: 'b', type: 'C' },
-    bP: { char: '卒', simp: '卒', name: 'Tốt', abbr: 'B', side: 'b', type: 'P' },
+    bK: { char: '將', simp: '将', name: 'Tướng', abbr: 'K', side: 'b', type: 'K' },
+    bA: { char: '士', simp: '士', name: 'Sĩ', abbr: 'A', side: 'b', type: 'A' },
+    bE: { char: '象', simp: '象', name: 'Tượng', abbr: 'E', side: 'b', type: 'E' },
+    bH: { char: '馬', simp: '马', name: 'Mã', abbr: 'H', side: 'b', type: 'H' },
+    bR: { char: '車', simp: '车', name: 'Xe', abbr: 'R', side: 'b', type: 'R' },
+    bC: { char: '炮', simp: '炮', name: 'Pháo', abbr: 'C', side: 'b', type: 'C' },
+    bP: { char: '卒', simp: '卒', name: 'Tốt', abbr: 'P', side: 'b', type: 'P' },
   };
 
   function createInitialBoard() {
@@ -251,37 +251,102 @@
     return side === 'r' ? 9 - c : c + 1;
   }
 
-  function toNotation(boardBefore, move, { redFileOrder = false } = {}) {
+  function toNotation(boardBefore, move) {
     const piece = boardBefore[move.fromR][move.fromC];
     const info = PIECE_INFO[piece];
     const side = info.side;
-    const fromCol = redFileOrder ? move.fromC + 1 : colToNumber(move.fromC, side);
-    const toCol = redFileOrder ? move.toC + 1 : colToNumber(move.toC, side);
+    const fromCol = colToNumber(move.fromC, side);
+    const toCol = colToNumber(move.toC, side);
 
     let prefix = info.abbr + fromCol;
-    // Kiểm tra xem có 2 quân cùng loại trên cùng 1 cột không (trừ Sĩ/Tượng)
-    if (['R', 'H', 'C', 'P'].includes(info.type)) {
+    if (info.type !== 'K') {
       const sameColRows = [];
       for (let r = 0; r < ROWS; r++) {
         if (boardBefore[r][move.fromC] === piece) sameColRows.push(r);
       }
-      if (sameColRows.length === 2) {
-        const isFirst = side === 'r'
-          ? move.fromR === Math.min(...sameColRows)
-          : move.fromR === Math.max(...sameColRows);
-        prefix = info.abbr + (isFirst ? 't' : 's');
+      if (sameColRows.length > 1) {
+        sameColRows.sort((a, b) => side === 'r' ? a - b : b - a);
+        const index = sameColRows.indexOf(move.fromR);
+        const marker = index === 0 ? '+' : index === sameColRows.length - 1 ? '-' : '=';
+        prefix = marker + info.abbr;
       }
     }
 
     if (move.fromR === move.toR) {
-      return `${prefix}-${toCol}`;
+      return `${prefix}=${toCol}`;
     }
 
     const advancing = side === 'r' ? move.toR < move.fromR : move.toR > move.fromR;
-    const op = advancing ? '.' : '/';
+    const op = advancing ? '+' : '-';
     const straightPiece = ['R', 'C', 'K', 'P'].includes(info.type);
     const target = straightPiece ? Math.abs(move.toR - move.fromR) : toCol;
     return `${prefix}${op}${target}`;
+  }
+
+  function getRepetitionOutcome(history) {
+    if (history.length < 4) return null;
+
+    const initialBoard = history[0].boardBefore;
+    const positionKeys = [boardKey(initialBoard, 'r')];
+    let identities = initialBoard.map((row, r) =>
+      row.map((piece, c) => piece ? `${r},${c}` : null)
+    );
+    const identityBoards = [identities];
+
+    for (const item of history) {
+      const after = applyMove(item.boardBefore, item.move);
+      positionKeys.push(boardKey(after, item.side === 'r' ? 'b' : 'r'));
+      identities = identities.map((row) => row.slice());
+      identities[item.move.toR][item.move.toC] = identities[item.move.fromR][item.move.fromC];
+      identities[item.move.fromR][item.move.fromC] = null;
+      identityBoards.push(identities);
+    }
+
+    const currentKey = positionKeys[positionKeys.length - 1];
+    const occurrences = positionKeys.flatMap((key, index) => key === currentKey ? [index] : []);
+    if (occurrences.length < 3) return null;
+
+    const cycleStart = occurrences[occurrences.length - 3];
+    const cycleEnd = occurrences[occurrences.length - 1];
+    const offenders = [];
+    for (const side of ['r', 'b']) {
+      const sideMoves = [];
+      for (let index = cycleStart; index < cycleEnd; index++) {
+        const item = history[index];
+        if (item.side !== side) continue;
+        const nextBoard = applyMove(item.boardBefore, item.move);
+        const nextIdentities = identityBoards[index + 1];
+        const targets = new Set(
+          getLegalMoves(nextBoard, side)
+            .filter((move) => nextBoard[move.toR][move.toC]?.[0] !== side)
+            .map((move) => nextIdentities[move.toR][move.toC])
+            .filter(Boolean)
+        );
+        sideMoves.push({ inCheck: item.inCheck, targets });
+      }
+
+      if (!sideMoves.length) continue;
+      if (sideMoves.every((item) => item.inCheck)) {
+        offenders.push(side);
+        continue;
+      }
+      const commonTargets = new Set(sideMoves[0].targets);
+      for (const item of sideMoves.slice(1)) {
+        for (const target of commonTargets) {
+          if (!item.targets.has(target)) commonTargets.delete(target);
+        }
+      }
+      if (commonTargets.size) offenders.push(side);
+    }
+
+    if (offenders.length === 1) {
+      return { winner: offenders[0] === 'r' ? 'b' : 'r', reason: 'perpetual-check-or-chase' };
+    }
+    return { winner: null, reason: 'repetition-draw' };
+  }
+
+  function boardKey(board, side) {
+    return `${side}|${board.map((row) => row.map((piece) => piece || '.').join('')).join('/')}`;
   }
 
   function toFEN(board, turn) {
@@ -316,17 +381,17 @@
     const m1 = history[0]?.notation || '';
     const m2 = history[1]?.notation || '';
 
-    if (m1 === 'P2-5' || m1 === 'P8-5') {
-      if (m2 === 'M8.7' || m2 === 'M2.3') return 'Pháo đầu đối Bình phong mã';
+    if (m1 === 'C2=5' || m1 === 'C8=5') {
+      if (m2 === 'H8+7' || m2 === 'H2+3') return 'Pháo đầu đối Bình phong mã';
       if (m2 === m1) return 'Thuận pháo (đối công mạnh)';
-      if ((m1 === 'P2-5' && m2 === 'P8-5') || (m1 === 'P8-5' && m2 === 'P2-5')) {
+      if ((m1 === 'C2=5' && m2 === 'C8=5') || (m1 === 'C8=5' && m2 === 'C2=5')) {
         return 'Nghịch pháo';
       }
       return 'Pháo đầu';
     }
-    if (m1 === 'B3.1' || m1 === 'B7.1') return 'Tiên nhân chỉ lộ';
-    if (m1 === 'T3.5' || m1 === 'T7.5') return 'Phi tượng cuộc';
-    if (m1 === 'M2.3' || m1 === 'M8.7') return 'Khởi mã cuộc';
+    if (m1 === 'P3+1' || m1 === 'P7+1') return 'Tiên nhân chỉ lộ';
+    if (m1 === 'E3+5' || m1 === 'E7+5') return 'Phi tượng cuộc';
+    if (m1 === 'H2+3' || m1 === 'H8+7') return 'Khởi mã cuộc';
     return 'Khai cuộc tự do';
   }
 
@@ -342,6 +407,7 @@
     applyMove,
     isInCheck,
     toNotation,
+    getRepetitionOutcome,
     toFEN,
     detectOpening,
   };

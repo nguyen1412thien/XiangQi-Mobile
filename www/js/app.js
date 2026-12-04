@@ -11,6 +11,7 @@
     applyMove,
     isInCheck,
     toNotation,
+    getRepetitionOutcome,
     toFEN,
     detectOpening,
   } = window.Xiangqi;
@@ -147,6 +148,7 @@
   let legalHints = [];
   let suggestedMove = null;
   let history = []; // { boardBefore, move, side, notation, captured, inCheck }
+  let gameResult = null;
   let chatHistory = []; // { role, text }
   let gameOver = false;
   let resignedSide = null;
@@ -711,14 +713,8 @@
     lines.push(`<g id="trail-group"></g>`);
     boardSvg.innerHTML = lines.join('');
 
-    // Đánh số cột theo góc nhìn bên Đỏ, kể cả khi bàn cờ lật.
-    const flipped = playerSide === 'b';
-    const labels = Array.from({ length: COLS }, (_, column) => {
-      const number = flipped ? COLS - column : column + 1;
-      return `<span>${number}</span>`;
-    }).join('');
-    coordsTop.innerHTML = labels;
-    coordsBottom.innerHTML = labels;
+    coordsTop.innerHTML = Array.from({ length: COLS }, (_, column) => `<span>${column + 1}</span>`).join('');
+    coordsBottom.innerHTML = Array.from({ length: COLS }, (_, column) => `<span>${COLS - column}</span>`).join('');
   }
 
   function render() {
@@ -1061,8 +1057,10 @@
         return;
       }
       if (gameOver) {
-        if (pvpEndReason === 'draw') {
-          statusText.textContent = 'Kết thúc — Hòa cờ';
+        if (pvpEndReason === 'draw' || pvpEndReason === 'draw_repetition') {
+          statusText.textContent = pvpEndReason === 'draw_repetition'
+            ? 'Kết thúc — Hòa do lặp lại thế cờ'
+            : 'Kết thúc — Hòa cờ';
           turnDot.className = `turn-dot ${turn === 'r' ? 'red' : 'black'}`;
           return;
         }
@@ -1072,6 +1070,8 @@
         const reasonMap = {
           resign: 'đầu hàng',
           checkmate: 'chiếu bí',
+          stalemate: 'hết nước đi hợp lệ',
+          perpetual: 'chiếu/đuổi lặp liên tục',
           timeout_game: 'hết giờ ván đấu',
           timeout_move: 'hết thời gian nước đi',
         };
@@ -1090,9 +1090,17 @@
 
     if (gameMode === 'local') {
       if (gameOver) {
-        const winner = resignedSide ? (resignedSide === 'r' ? 'Đen' : 'Đỏ') : (turn === 'r' ? 'Đen' : 'Đỏ');
-        const winnerSide = resignedSide ? (resignedSide === 'r' ? 'b' : 'r') : (turn === 'r' ? 'b' : 'r');
-        const reason = resignedSide ? 'đối phương đầu hàng' : 'chiếu bí';
+        if (gameResult?.winner === null) {
+          statusText.textContent = 'Kết thúc — Hòa do lặp lại thế cờ';
+          return;
+        }
+        const winnerSide = gameResult?.winner ?? (resignedSide ? (resignedSide === 'r' ? 'b' : 'r') : (turn === 'r' ? 'b' : 'r'));
+        const winner = winnerSide === 'r' ? 'Đỏ' : 'Đen';
+        const reason = gameResult?.reason === 'perpetual-check-or-chase'
+          ? 'chiếu/đuổi lặp liên tục'
+          : gameResult?.reason === 'stalemate' || pvpEndReason === 'stalemate'
+          ? 'hết nước đi hợp lệ'
+          : resignedSide ? 'đối phương đầu hàng' : 'chiếu bí';
         statusText.textContent = `Kết thúc — ${winner} thắng (${reason})`;
         turnDot.className = `turn-dot ${winnerSide === 'r' ? 'red' : 'black'}`;
         return;
@@ -1105,10 +1113,18 @@
     }
 
     if (gameOver) {
-      const winner = resignedSide ? (resignedSide === 'r' ? 'Đen' : 'Đỏ') : (turn === 'r' ? 'Đen' : 'Đỏ');
-      const winnerSide = resignedSide ? (resignedSide === 'r' ? 'b' : 'r') : (turn === 'r' ? 'b' : 'r');
+      if (gameResult?.winner === null) {
+        statusText.textContent = 'Kết thúc — Hòa do lặp lại thế cờ';
+        return;
+      }
+      const winnerSide = gameResult?.winner ?? (resignedSide ? (resignedSide === 'r' ? 'b' : 'r') : (turn === 'r' ? 'b' : 'r'));
+      const winner = winnerSide === 'r' ? 'Đỏ' : 'Đen';
       const who = winnerSide === playerSide ? 'Bạn thắng!' : 'Máy thắng!';
-      const reason = resignedSide ? 'đối phương đầu hàng' : 'chiếu bí';
+      const reason = gameResult?.reason === 'perpetual-check-or-chase'
+        ? 'chiếu/đuổi lặp liên tục'
+        : gameResult?.reason === 'stalemate'
+        ? 'hết nước đi hợp lệ'
+        : resignedSide ? 'đối phương đầu hàng' : 'chiếu bí';
       statusText.textContent = `Kết thúc — ${winner} thắng (${reason} • ${who})`;
       turnDot.className = `turn-dot ${winnerSide === 'r' ? 'red' : 'black'}`;
       return;
@@ -1149,8 +1165,8 @@
       rows.push(`
         <div class="move-row">
           <span class="move-num">${num}.</span>
-          <span class="move-red ${rActive}" data-ply="${i + 1}">${rMove ? toNotation(rMove.boardBefore, rMove.move, { redFileOrder: true }) + (rMove.inCheck ? '+' : '') : ''}</span>
-          <span class="move-black ${bActive}" data-ply="${i + 2}">${bMove ? toNotation(bMove.boardBefore, bMove.move, { redFileOrder: true }) + (bMove.inCheck ? '+' : '') : ''}</span>
+          <span class="move-red ${rActive}" data-ply="${i + 1}">${rMove ? rMove.notation : ''}</span>
+          <span class="move-black ${bActive}" data-ply="${i + 2}">${bMove ? bMove.notation : ''}</span>
         </div>
       `);
     }
@@ -1258,7 +1274,9 @@
       return;
     }
     const winnerSide =
-      gameMode === 'pvp' && pvpRoom?.winner
+      gameMode !== 'pvp' && gameResult
+        ? gameResult.winner
+        : gameMode === 'pvp' && pvpRoom?.winner
         ? pvpRoom.winner
         : resignedSide
         ? resignedSide === 'r'
@@ -1267,7 +1285,9 @@
         : turn === 'r'
         ? 'b'
         : 'r';
-    const isDraw = gameMode === 'pvp' && pvpEndReason === 'draw';
+    const isDraw =
+      (gameMode === 'pvp' && (pvpEndReason === 'draw' || pvpEndReason === 'draw_repetition')) ||
+      gameResult?.reason === 'repetition-draw';
     const playerWon = !isDraw && winnerSide === playerSide;
     const winnerLabel = winnerSide === 'r' ? 'Đỏ' : 'Đen';
     const titleText =
@@ -1282,8 +1302,15 @@
         ? 'CHIẾN THẮNG!'
         : 'THUA CUỘC!';
     const subText =
-      isDraw ? `Hai bên đồng ý hòa sau ${history.length} nước` :
-      pvpEndReason === 'timeout_game'
+      isDraw
+        ? (pvpEndReason === 'draw_repetition' || gameResult?.reason === 'repetition-draw'
+          ? `Hòa do lặp lại thế cờ sau ${history.length} nước`
+          : `Hai bên đồng ý hòa sau ${history.length} nước`)
+        : gameResult?.reason === 'perpetual-check-or-chase' || pvpEndReason === 'perpetual'
+        ? `${winnerLabel} thắng do đối phương chiếu/đuổi liên tục sau ${history.length} nước`
+        : gameResult?.reason === 'stalemate'
+        ? `${winnerLabel} thắng do đối phương hết nước đi hợp lệ`
+        : pvpEndReason === 'timeout_game'
         ? `${winnerLabel} thắng do đối phương hết giờ ván đấu`
         : pvpEndReason === 'timeout_move'
         ? `${winnerLabel} thắng do quá thời gian nước đi`
@@ -1291,7 +1318,7 @@
         ? `${winnerLabel} thắng do đối phương đầu hàng sau ${history.length} nước`
         : `${winnerLabel} chiếu bí sau ${history.length} nước`;
 
-    const isWinHighlight = gameMode === 'local' || playerWon;
+    const isWinHighlight = !isDraw && (gameMode === 'local' || playerWon);
     gameoverOverlay.classList.remove('hidden');
     gameoverOverlay.innerHTML = `
       <div class="gameover-card">
@@ -1370,20 +1397,24 @@
 
     const nextLegal = getLegalMoves(board, turn);
     if (nextLegal.length === 0) {
-      gameOver = true;
-      if (gameMode === 'ai' && !hasAutoSavedFinishedGame) {
-        hasAutoSavedFinishedGame = true;
-        const winnerSide = turn === 'r' ? 'b' : 'r';
-        const playerWon = winnerSide === playerSide;
-        const resLabel = playerWon ? 'Thắng' : 'Thua';
-        const nowStr = new Date().toLocaleString('vi-VN');
-        saveCurrentGameToLibrary(`[${resLabel}] ${detectOpening(history)} (${nowStr})`);
-      } else if (gameMode === 'local' && !hasAutoSavedFinishedGame) {
-        hasAutoSavedFinishedGame = true;
-        const winnerSide = turn === 'r' ? 'b' : 'r';
-        const winnerText = winnerSide === 'r' ? 'Đỏ thắng' : 'Đen thắng';
-        const nowStr = new Date().toLocaleString('vi-VN');
-        saveCurrentGameToLibrary(`[2 người • ${winnerText}] ${detectOpening(history)} (${nowStr})`);
+      gameResult = { winner: side, reason: oppInCheck ? 'checkmate' : 'stalemate' };
+    } else {
+      gameResult = getRepetitionOutcome(history);
+    }
+    gameOver = Boolean(gameResult);
+    if (gameOver && !hasAutoSavedFinishedGame) {
+      hasAutoSavedFinishedGame = true;
+      const nowStr = new Date().toLocaleString('vi-VN');
+      if (gameMode === 'ai') {
+        const resultLabel = gameResult.winner === null
+          ? 'Hòa'
+          : gameResult.winner === playerSide ? 'Thắng' : 'Thua';
+        saveCurrentGameToLibrary(`[${resultLabel}] ${detectOpening(history)} (${nowStr})`);
+      } else if (gameMode === 'local') {
+        const resultLabel = gameResult.winner === null
+          ? 'Hòa'
+          : `${gameResult.winner === 'r' ? 'Đỏ' : 'Đen'} thắng`;
+        saveCurrentGameToLibrary(`[2 người • ${resultLabel}] ${detectOpening(history)} (${nowStr})`);
       }
     }
 
@@ -1397,10 +1428,9 @@
 
       if (gameOver) {
         renderGameOverOverlay();
-        const winnerSide = turn === 'r' ? 'b' : 'r';
         setTimeout(() => {
-          if (winnerSide === playerSide) Sound.playWin();
-          else Sound.playLose();
+          if (gameResult?.winner === playerSide) Sound.playWin();
+          else if (gameResult?.winner) Sound.playLose();
         }, 160);
       } else if (oppInCheck) {
         triggerCheckFX();
@@ -1531,6 +1561,7 @@
         executeMove(move, true);
       } else {
         gameOver = true;
+        gameResult = { winner: turn === 'r' ? 'b' : 'r', reason: 'stalemate' };
         render();
         renderGameOverOverlay();
       }
@@ -1549,6 +1580,7 @@
     legalHints = [];
     history = [];
     gameOver = false;
+    gameResult = null;
     overlayDismissed = false;
     chatHistory = [];
     chatMessagesEl.innerHTML = coachWelcome;
@@ -1597,6 +1629,7 @@
     stopReplayAuto();
     viewPly = null;
     resignedSide = gameMode === 'local' ? turn : playerSide;
+    gameResult = { winner: resignedSide === 'r' ? 'b' : 'r', reason: 'resign' };
     gameOver = true;
     selected = null;
     legalHints = [];
@@ -1828,6 +1861,8 @@
       aiLevel,
       turn,
       gameOver,
+      winner: gameResult?.winner ?? null,
+      endReason: gameResult?.reason ?? null,
       resignedSide,
       mode: gameMode,
       opening: detectOpening(history),
@@ -1891,8 +1926,20 @@
       history.push({ boardBefore, move, side, notation, captured, inCheck: oppInCheck });
     }
 
-    gameOver = Boolean(data.gameOver) || getLegalMoves(board, turn).length === 0;
     resignedSide = ['r', 'b'].includes(data.resignedSide) ? data.resignedSide : null;
+    const noLegalMoves = getLegalMoves(board, turn).length === 0;
+    const repeatedOutcome = noLegalMoves ? null : getRepetitionOutcome(history);
+    gameResult = data.endReason
+      ? {
+          winner: ['r', 'b'].includes(data.winner) ? data.winner : null,
+          reason: data.endReason,
+        }
+      : resignedSide
+      ? { winner: resignedSide === 'r' ? 'b' : 'r', reason: 'resign' }
+      : noLegalMoves
+      ? { winner: turn === 'r' ? 'b' : 'r', reason: isInCheck(board, turn) ? 'checkmate' : 'stalemate' }
+      : repeatedOutcome;
+    gameOver = Boolean(data.gameOver) || Boolean(gameResult);
     hasAutoSavedFinishedGame = gameOver;
 
     // Khôi phục lịch sử chat
@@ -2399,6 +2446,7 @@
     if (movesChanged || isInitial) history = rebuilt;
     board = room.board;
     turn = room.turn;
+    gameResult = null;
     pvpEndReason = room.endReason || null;
     resignedSide = room.endReason === 'resign' && room.winner ? (room.winner === 'r' ? 'b' : 'r') : null;
     gameOver = room.status === 'finished';
