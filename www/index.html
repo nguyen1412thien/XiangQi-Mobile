@@ -48,7 +48,6 @@
         <button id="btn-saves" class="btn btn-secondary">Ván đã lưu</button>
         <button id="btn-resume-autosave" class="btn btn-secondary hidden">Mở ván tự động lưu</button>
         <button id="btn-pvp-lobby" class="btn btn-secondary hidden">Phòng PvP</button>
-        <button type="button" id="btn-toggle-chat" class="btn btn-secondary hidden" aria-controls="workspace-chat" aria-expanded="false">Chat với đối phương</button>
         <button id="btn-sound" class="btn-icon" title="Bật/Tắt âm thanh" aria-label="Bật/Tắt âm thanh"></button>
         <div class="control-group" id="ai-controls-group">
           <label class="control-item" title="Độ khó Bot (1 Tân Thủ – 10 Chí Tôn)">
@@ -206,6 +205,7 @@
       <div class="match-actions" role="group" aria-label="Thao tác trong ván">
         <button type="button" class="btn btn-secondary" id="btn-toggle-moves" aria-controls="workspace-moves" aria-expanded="false">Biên bản</button>
         <button type="button" class="btn btn-secondary" id="btn-coach" aria-controls="workspace-chat" aria-expanded="false">Cố vấn</button>
+        <button type="button" class="btn btn-secondary hidden" id="btn-toggle-chat" aria-controls="workspace-chat" aria-expanded="false">Chat</button>
         <button type="button" class="btn btn-secondary" id="btn-resign">Đầu hàng</button>
         <button type="button" class="btn btn-primary" id="btn-match-menu" aria-haspopup="dialog">Menu</button>
       </div>
@@ -281,17 +281,6 @@
     </div>
   </div>
 
-  <dialog id="pvp-coach" class="match-menu" aria-labelledby="pvp-coach-title">
-    <div class="modal-header">
-      <h2 id="pvp-coach-title">Cố vấn</h2>
-      <form method="dialog"><button class="btn-icon" aria-label="Đóng cố vấn">✕</button></form>
-    </div>
-    <form id="pvp-coach-form" class="chat-form">
-      <input name="question" aria-label="Câu hỏi cho cố vấn" placeholder="Hỏi về thế cờ..." required />
-      <button class="btn btn-primary">Hỏi</button>
-    </form>
-    <p id="pvp-coach-answer" role="status"></p>
-  </dialog>
 
   <!-- Modal Chọn Tùy Chọn Đánh Với Máy (AI) -->
   <div id="ai-modal" class="modal-backdrop hidden">

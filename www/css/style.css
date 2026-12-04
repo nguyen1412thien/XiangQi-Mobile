@@ -3922,10 +3922,6 @@ body[data-theme="forest"] .board-wrapper {
   text-align: left;
 }
 
-#pvp-coach-answer:not(:empty) {
-  margin-block: 12px;
-}
-
 #btn-sound {
   width: 100%;
   justify-content: start;
