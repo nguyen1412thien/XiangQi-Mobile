@@ -4273,6 +4273,7 @@ dialog.modal-backdrop .modal-header {
   appearance: none;
   flex: 0 0 44px;
   width: 44px;
+  min-height: 0;
   height: 26px;
   margin: 0;
   border: 1px solid var(--border);
