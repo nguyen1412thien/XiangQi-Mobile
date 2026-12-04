@@ -224,7 +224,7 @@
     </div>
   </div>
 
-  <div id="saves-modal" class="modal-backdrop hidden">
+  <dialog id="saves-modal" class="modal-backdrop" aria-labelledby="saves-modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <h2>Ván cờ đã lưu</h2>
@@ -236,13 +236,13 @@
       </div>
       <div id="saves-list" class="saves-list"></div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Modal Cài đặt (Font chữ, Đồ họa, Bố cục) -->
-  <div id="settings-modal" class="modal-backdrop hidden">
+  <dialog id="settings-modal" class="modal-backdrop" aria-labelledby="settings-modal-title">
     <div class="modal-card pvp-modal-card">
       <div class="modal-header">
-        <h3>Cài đặt giao diện</h3>
+        <h3 id="settings-modal-title">Cài đặt</h3>
         <button id="btn-close-settings" class="btn-icon" aria-label="Đóng">✕</button>
       </div>
       <div class="pvp-section">
@@ -285,7 +285,7 @@
         <button id="btn-reset-layout" class="btn btn-secondary pvp-full-btn desktop-layout-control">Đặt lại bố cục khung mặc định</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Modal Chọn Tùy Chọn Đánh Với Máy (AI) -->
   <dialog id="new-game-confirmation" class="match-menu" aria-labelledby="new-game-confirmation-title">
@@ -297,10 +297,10 @@
     </form>
   </dialog>
 
-  <div id="ai-modal" class="modal-backdrop hidden">
+  <dialog id="ai-modal" class="modal-backdrop" aria-labelledby="ai-modal-title">
     <div class="modal-card pvp-modal-card">
       <div class="modal-header">
-        <h3>Đánh với máy (AI)</h3>
+        <h3 id="ai-modal-title">Chơi với máy</h3>
         <button id="btn-close-ai" class="btn-icon" aria-label="Đóng">✕</button>
       </div>
       <div class="pvp-section">
@@ -336,13 +336,13 @@
         <button id="btn-start-ai-game" class="btn btn-primary pvp-full-btn">Bắt đầu</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Modal Phòng Chơi Với Bạn Bè (PvP) -->
-  <div id="pvp-modal" class="modal-backdrop hidden">
+  <dialog id="pvp-modal" class="modal-backdrop" aria-labelledby="pvp-modal-title">
     <div class="modal-card pvp-modal-card">
       <div class="modal-header">
-        <h3>Chơi với bạn bè (Phòng riêng)</h3>
+        <h3 id="pvp-modal-title">Chơi với bạn bè (PvP)</h3>
         <button id="btn-close-pvp" class="btn-icon" aria-label="Đóng">✕</button>
       </div>
 
@@ -429,7 +429,7 @@
 
       <p id="pvp-modal-error" class="pvp-error hidden"></p>
     </div>
-  </div>
+  </dialog>
 
   <script src="js/xiangqi.js?v=20261204-red-file-notation"></script>
   <script src="js/ai.js?v=20261203"></script>

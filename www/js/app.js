@@ -1661,7 +1661,7 @@
       showRematchChoices();
     } else {
       newGameConfirmation.returnValue = '';
-      newGameConfirmation.showModal();
+      openDialog(newGameConfirmation);
     }
   });
   btnResign.addEventListener('click', () => {
@@ -2063,7 +2063,7 @@
         stopReplayAuto();
         restoreGameData(item.data);
         syncStateToServer();
-        savesModal.classList.add('hidden');
+        savesModal.close();
         if (gameMode === 'ai' && turn !== playerSide && !gameOver) triggerAI();
       });
       row.querySelector('.btn-replay').addEventListener('click', async () => {
@@ -2071,7 +2071,7 @@
         setGameMode(item.data.mode === 'local' ? 'local' : 'ai', false, true, false);
         stopReplayAuto();
         restoreGameData(item.data);
-        savesModal.classList.add('hidden');
+        savesModal.close();
         openMoveHistory();
         jumpToPly(0, false);
         startReplayAuto();
@@ -2089,13 +2089,13 @@
   }
 
   btnSaves.addEventListener('click', () => {
-    savesModal.classList.remove('hidden');
+    openDialog(savesModal);
     renderSavesList();
   });
 
-  btnCloseSaves.addEventListener('click', () => savesModal.classList.add('hidden'));
+  btnCloseSaves.addEventListener('click', () => savesModal.close());
   savesModal.addEventListener('click', (e) => {
-    if (e.target === savesModal) savesModal.classList.add('hidden');
+    if (e.target === savesModal) savesModal.close();
   });
 
   async function saveCurrentGameToLibrary(customName) {
@@ -2308,12 +2308,16 @@
       pvpSetupView.classList.remove('hidden');
       pvpShareView.classList.add('hidden');
     }
-    pvpModal.classList.remove('hidden');
+    openDialog(pvpModal);
   }
+
+  pvpModal.addEventListener('cancel', (event) => {
+    if (roomRequestPending && !pvpRoomId) event.preventDefault();
+  });
 
   function closePvpModal() {
     if (roomRequestPending && !pvpRoomId) return;
-    if (pvpModal) pvpModal.classList.add('hidden');
+    if (pvpModal) pvpModal.close();
   }
 
   function stopPvpTimersAndStream() {
@@ -2960,11 +2964,11 @@
     aiModal.dataset.fromHome = String(!matchVisible());
     if (aiModalLevel && aiLevelSelect) aiModalLevel.value = aiLevelSelect.value;
     if (aiModalSide && playerSideSelect) aiModalSide.value = playerSideSelect.value;
-    aiModal.classList.remove('hidden');
+    openDialog(aiModal);
   }
 
   function closeAiModal() {
-    if (aiModal) aiModal.classList.add('hidden');
+    if (aiModal) aiModal.close();
   }
 
   if (btnCloseAi) btnCloseAi.addEventListener('click', closeAiModal);
@@ -2999,13 +3003,13 @@
   const settingsModal = document.getElementById('settings-modal');
   const btnCloseSettings = document.getElementById('btn-close-settings');
   if (btnSettings && settingsModal) {
-    btnSettings.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+    btnSettings.addEventListener('click', () => openDialog(settingsModal));
     settingsModal.addEventListener('click', (e) => {
-      if (e.target === settingsModal) settingsModal.classList.add('hidden');
+      if (e.target === settingsModal) settingsModal.close();
     });
   }
   if (btnCloseSettings && settingsModal) {
-    btnCloseSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
+    btnCloseSettings.addEventListener('click', () => settingsModal.close());
   }
 
   // Ngăn kéo nổi Chat & Biên bản riêng cho chế độ Rừng Cổ Tích (forest)
@@ -3153,12 +3157,23 @@
     });
   });
 
-  document.getElementById('btn-home-settings').addEventListener('click', () => btnSettings.click());
-  document.getElementById('btn-match-menu').addEventListener('click', () => matchMenu.showModal());
+  document.getElementById('btn-home-settings').addEventListener('click', () => openDialog(settingsModal));
+  function openDialog(dialog) {
+    if (dialog.open) return;
+    document.querySelectorAll('dialog[open]').forEach((open) => open.close());
+    dialog.showModal();
+  }
+
+  document.getElementById('btn-match-menu').addEventListener('click', () => openDialog(matchMenu));
   matchMenu.addEventListener('click', (event) => {
-    if (event.target.closest('#btn-settings, #btn-saves, #btn-pvp-lobby')) matchMenu.close();
+    if (event.target !== matchMenu) return;
+    const { left, right, top, bottom } = matchMenu.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+      matchMenu.close();
+    }
   });
   document.getElementById('btn-home').addEventListener('click', async () => {
+    matchMenu.close();
     if (await confirmDeparture('về menu chính')) showHome();
   });
   function refreshPvpOnResume() {
