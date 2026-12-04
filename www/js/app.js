@@ -711,12 +711,10 @@
     lines.push(`<g id="trail-group"></g>`);
     boardSvg.innerHTML = lines.join('');
 
-    // Tọa độ cột (lật theo phe đang cầm ở phía dưới)
-    const flipped = playerSide === 'b';
-    const topNums = flipped ? [9, 8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const botNums = flipped ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [9, 8, 7, 6, 5, 4, 3, 2, 1];
-    coordsTop.innerHTML = topNums.map((n) => `<span>${n}</span>`).join('');
-    coordsBottom.innerHTML = botNums.map((n) => `<span>${n}</span>`).join('');
+    // Mỗi bên đếm từ phải sang trái theo hướng nhìn của mình.
+    const columns = Array.from({ length: COLS }, (_, column) => column + 1);
+    coordsTop.innerHTML = columns.map((number) => `<span>${number}</span>`).join('');
+    coordsBottom.innerHTML = columns.map((number) => `<span>${COLS + 1 - number}</span>`).join('');
   }
 
   function render() {
