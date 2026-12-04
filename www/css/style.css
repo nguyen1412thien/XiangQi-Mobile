@@ -1350,14 +1350,6 @@ body[data-theme="pixel"] {
   image-rendering: pixelated;
 }
 
-body[data-theme="pixel"] .panel,
-body[data-theme="pixel"] .btn,
-body[data-theme="pixel"] .control-group,
-body[data-theme="pixel"] select,
-body[data-theme="pixel"] input {
-  border-radius: 2px !important;
-}
-
 body[data-theme="pixel"] .board-wrapper {
   background:
     linear-gradient(rgba(22, 24, 20, 0.24), rgba(22, 24, 20, 0.34)),
@@ -1671,14 +1663,6 @@ body[data-theme="paper-map"] {
   image-rendering: pixelated;
 }
 
-body[data-theme="paper-map"] .panel,
-body[data-theme="paper-map"] .btn,
-body[data-theme="paper-map"] .control-group,
-body[data-theme="paper-map"] select,
-body[data-theme="paper-map"] input {
-  border-radius: 3px !important;
-}
-
 body[data-theme="paper-map"] .board-wrapper {
   background:
     linear-gradient(rgba(245, 232, 204, 0.14), rgba(212, 189, 148, 0.2)),
@@ -1817,13 +1801,6 @@ body[data-theme="pixelhouse"] .status-banner {
   border: 2px solid #4e4559;
   border-radius: 2px !important;
   margin-bottom: 8px;
-}
-
-body[data-theme="pixelhouse"] .btn,
-body[data-theme="pixelhouse"] .control-group,
-body[data-theme="pixelhouse"] select,
-body[data-theme="pixelhouse"] input {
-  border-radius: 2px !important;
 }
 
 body[data-theme="pixelhouse"] .board-wrapper {
@@ -2088,14 +2065,6 @@ body[data-theme="nulltale"] {
   --accent: #e07b42;
   background: radial-gradient(circle at 50% 25%, #2b1e2e 0%, #140f16 75%);
   image-rendering: pixelated;
-}
-
-body[data-theme="nulltale"] .panel,
-body[data-theme="nulltale"] .btn,
-body[data-theme="nulltale"] .control-group,
-body[data-theme="nulltale"] select,
-body[data-theme="nulltale"] input {
-  border-radius: 2px !important;
 }
 
 body[data-theme="nulltale"] .board-wrapper {
@@ -4540,4 +4509,20 @@ select:focus-visible {
 #match-action-dialog .btn:only-of-type,
 #match-action-cancel.hidden + .btn {
   grid-column: 1 / -1;
+}
+
+/* Use the same control shapes across board themes. */
+.btn,
+.btn-icon,
+.replay-btn,
+.chip,
+.pvp-tab-btn {
+  border-radius: 999px;
+}
+
+.control-item select,
+.modal-card select,
+.modal-card input:not([role="switch"]),
+.chat-form input {
+  border-radius: 12px;
 }
