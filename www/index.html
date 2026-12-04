@@ -160,6 +160,18 @@
           <span class="opening-tag" id="opening-tag">Khai cuộc: Chưa xác định</span>
         </div>
 
+        <section id="pvp-rematch" class="pvp-rematch hidden" aria-label="Đánh lại">
+          <div id="pvp-rematch-status" role="status"></div>
+          <div id="pvp-rematch-error" role="alert"></div>
+          <div class="pvp-rematch-actions">
+            <button type="button" class="btn btn-primary" data-rematch="offer">Đánh lại</button>
+            <button type="button" class="btn btn-secondary" data-rematch="offer" data-swap="true">Đánh lại &amp; đổi phe</button>
+            <button type="button" class="btn btn-primary" data-rematch="accept">Đồng ý</button>
+            <button type="button" class="btn btn-secondary" data-rematch="decline">Từ chối</button>
+            <button type="button" class="btn btn-secondary" data-rematch="cancel">Hủy</button>
+          </div>
+        </section>
+
         <div class="board-space">
           <div class="board-wrapper">
             <div class="board-coords-top" id="coords-top"></div>
@@ -280,7 +292,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- Modal Chọn Tùy Chọn Đánh Với Máy (AI) -->
   <div id="ai-modal" class="modal-backdrop hidden">
@@ -424,6 +435,6 @@
   <script src="js/coach.js?v=20261203"></script>
   <script src="js/qr.js?v=20261202"></script>
   <script src="js/forest-scene.js?v=6"></script>
-  <script src="js/app.js?v=20261203-menu"></script>
+  <script src="js/app.js?v=20261204-rematch"></script>
 </body>
 </html>

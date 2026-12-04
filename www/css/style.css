@@ -3998,3 +3998,20 @@ body[data-theme="forest"] .forest-fab-bar {
     bottom: calc(56px + max(8px, env(safe-area-inset-bottom))) !important;
   }
 }
+
+.pvp-rematch {
+  position: relative;
+  z-index: 1;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.pvp-rematch-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pvp-rematch [role] { margin-bottom: 6px; }
+.pvp-rematch [role]:empty { display: none; }

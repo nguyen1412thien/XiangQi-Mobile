@@ -107,6 +107,14 @@
 
   let pvpRoomId = null;
   let pvpToken = null;
+  let pvpSeat = null;
+  let pvpRematchRequest = null;
+  let pvpRematchError = '';
+  let pvpRematchTimer = null;
+  const pvpRematch = document.getElementById('pvp-rematch');
+  const pvpRematchStatus = document.getElementById('pvp-rematch-status');
+  const pvpRematchErrorEl = document.getElementById('pvp-rematch-error');
+  const pvpRematchButtons = pvpRematch.querySelectorAll('[data-rematch]');
   let pvpRoom = null;
   let pendingPvpMove = null;
   let pvpEventSource = null;
@@ -1051,6 +1059,11 @@
         return;
       }
       if (gameOver) {
+        if (pvpEndReason === 'draw') {
+          statusText.textContent = 'Kết thúc — Hòa cờ';
+          turnDot.className = `turn-dot ${turn === 'r' ? 'red' : 'black'}`;
+          return;
+        }
         const winnerSide = pvpRoom.winner || (turn === 'r' ? 'b' : 'r');
         const winner = winnerSide === 'r' ? 'Đỏ' : 'Đen';
         const who = winnerSide === playerSide ? 'Bạn thắng!' : 'Đối phương thắng!';
@@ -1252,9 +1265,11 @@
         : turn === 'r'
         ? 'b'
         : 'r';
-    const playerWon = winnerSide === playerSide;
+    const isDraw = gameMode === 'pvp' && pvpEndReason === 'draw';
+    const playerWon = !isDraw && winnerSide === playerSide;
     const winnerLabel = winnerSide === 'r' ? 'Đỏ' : 'Đen';
     const titleText =
+      isDraw ? 'HÒA CỜ!' :
       gameMode === 'local'
         ? `${winnerLabel.toUpperCase()} THẮNG!`
         : pvpEndReason === 'timeout_game' || pvpEndReason === 'timeout_move'
@@ -1265,6 +1280,7 @@
         ? 'CHIẾN THẮNG!'
         : 'THUA CUỘC!';
     const subText =
+      isDraw ? `Hai bên đồng ý hòa sau ${history.length} nước` :
       pvpEndReason === 'timeout_game'
         ? `${winnerLabel} thắng do đối phương hết giờ ván đấu`
         : pvpEndReason === 'timeout_move'
@@ -1548,7 +1564,10 @@
     matchMenu.close();
     if (gameMode === 'pvp') {
       if (pvpRoomId) {
-        if (confirmReplacement('bắt đầu ván mới')) requestPvpRematch();
+        if (pvpRoom?.status === 'finished') {
+          pvpRematch.scrollIntoView({ block: 'nearest' });
+          pvpRematch.querySelector('button:not(.hidden):not(:disabled)')?.focus();
+        }
       } else {
         openPvpModal();
       }
@@ -2198,6 +2217,11 @@
 
   function stopPvpTimersAndStream() {
     pendingPvpMove = null;
+    pvpSeat = null;
+    pvpRematchRequest = null;
+    pvpRematchError = '';
+    clearTimeout(pvpRematchTimer);
+    pvpRematchTimer = null;
     if (pvpEventSource) {
       pvpEventSource.close();
       pvpEventSource = null;
@@ -2234,7 +2258,7 @@
 
   function updatePvpShareUI(room) {
     if (!room) return;
-    const shareUrl = `${window.location.origin}/?room=${room.roomId}`;
+    const shareUrl = `https://xiangqi-web.onrender.com/?room=${encodeURIComponent(room.roomId)}`;
     if (pvpShareLinkInput) pvpShareLinkInput.value = shareUrl;
     if (pvpRoomCodeEl) pvpRoomCodeEl.textContent = room.roomId;
     if (pvpQrBox && window.XiangqiQR && pvpQrBox.dataset.shareUrl !== shareUrl) {
@@ -2272,7 +2296,7 @@
       if (msg.side === 'sys') {
         appendChatMsg('bot', `📢 ${msg.text}`);
       } else {
-        const isMe = msg.side === playerSide;
+        const isMe = msg.fromSeat ? msg.fromSeat === pvpSeat : msg.side === playerSide;
         const prefix = isMe ? '' : `[${msg.side === 'r' ? 'Đỏ' : 'Đen'}] `;
         appendChatMsg(isMe ? 'user' : 'bot', `${prefix}${msg.text}`);
         if (!isMe) latestOpponentMessage = `${prefix}${msg.text}`;
@@ -2290,10 +2314,31 @@
     if (!room) return;
     const sameRoom = pvpRoom?.roomId === room.roomId;
     if (!isInitial && (gameMode !== 'pvp' || room.roomId !== pvpRoomId)) return;
-    if (!isInitial && sameRoom && room.version < pvpRoom.version) return;
+    if (!isInitial && sameRoom &&
+        ((supportsPvpRematch(pvpRoom) && !supportsPvpRematch(room)) ||
+         room.gameId < pvpRoom.gameId || room.version < pvpRoom.version)) return;
+
+    const newGame = sameRoom && Number.isInteger(room.gameId) && room.gameId !== pvpRoom.gameId;
+    if (isInitial || newGame) {
+      stopReplayAuto();
+      viewPly = null;
+      selected = null;
+      legalHints = [];
+      suggestedMove = null;
+      dragState = null;
+      suppressNextClick = false;
+      hasAutoSavedFinishedGame = false;
+      pendingPvpMove = null;
+      pendingSlideMove = null;
+      pendingImpactMove = null;
+      onSlideImpact = null;
+      overlayDismissed = false;
+      pvpRematchRequest = null;
+      pvpRematchError = '';
+    }
 
     // Clock snapshots must never replace the DOM nodes running a move animation.
-    if (!isInitial && !reconcile && sameRoom && room.version === pvpRoom.version) {
+    if (!isInitial && !reconcile && sameRoom && !newGame && room.version === pvpRoom.version) {
       for (const key of ['redTimeLeft', 'blackTimeLeft', 'moveTimeLeft']) {
         pvpRoom[key] = Math.min(pvpRoom[key], room[key]);
       }
@@ -2313,12 +2358,12 @@
       return;
     }
 
-    const sideFromToken = room.playersJoined >= 1 ? (room.mySide || playerSide) : playerSide;
-    playerSide = sideFromToken === 'r' || sideFromToken === 'b' ? sideFromToken : playerSide;
-    if (prevSide !== playerSide) drawBoardSVG();
+    const side = pvpSeat === 'host' ? room.hostSide : pvpSeat === 'guest' ? room.guestSide : null;
+    if (side === 'r' || side === 'b') playerSide = side;
+    if (isInitial || prevSide !== playerSide) drawBoardSVG();
 
     const moves = room.moves || [];
-    const movesChanged = moves.length !== prevLen || moves.some((item, index) => {
+    const movesChanged = newGame || moves.length !== prevLen || moves.some((item, index) => {
       const previous = history[index];
       return item.side !== previous.side || item.notation !== previous.notation ||
         ['fromR', 'fromC', 'toR', 'toC'].some((key) => item.move[key] !== previous.move[key]);
@@ -2341,7 +2386,7 @@
       curB = nextB;
     }
 
-    const gotNewMove = !isInitial && rebuilt.length > prevLen;
+    const gotNewMove = !isInitial && !newGame && rebuilt.length > prevLen;
     const newMoveItem = gotNewMove ? rebuilt[rebuilt.length - 1] : null;
 
     if (movesChanged || isInitial) history = rebuilt;
@@ -2374,16 +2419,14 @@
     updatePvpShareUI(room);
     renderPvpClocks();
     syncPvpChatUI(room.chat, isInitial);
+    renderPvpRematch();
+    schedulePvpRematchRefresh();
     if (isInitial || movesChanged || prevSide !== playerSide) {
       render();
     } else if (prevStatus !== room.status) {
       renderStatus();
     }
-    if (gameOver) {
-      renderGameOverOverlay();
-    } else {
-      gameoverOverlay.classList.add('hidden');
-    }
+    if (isInitial || newGame || prevStatus !== room.status || (reconcile && gameOver)) renderGameOverOverlay();
   }
 
   function startPvpClockTicker() {
@@ -2405,29 +2448,35 @@
         if (pvpRoom.moveTimeLeft <= 0) hitZero = true;
       }
       renderPvpClocks();
-      if (hitZero && pvpRoomId) {
-        try {
-          const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}`));
-          if (res.ok) {
-            const data = await res.json();
-            if (data.ok && data.room) {
-              data.room.mySide = playerSide;
-              applyPvpRoomState(data.room);
-            }
-          }
-        } catch {}
-      }
+      if (hitZero) await syncPvpRoom(pvpRoomId, pvpToken);
     }, 1000);
+  }
+
+  async function syncPvpRoom(roomId, token, signal = AbortSignal.timeout(12000)) {
+    if (!roomId || !token) return false;
+    try {
+      const res = await fetch(pvpUrl(`/api/rooms/${roomId}`), { cache: 'no-store', signal });
+      const data = await res.json();
+      if (data.ok && pvpRoomId === roomId && pvpToken === token) {
+        applyPvpRoomState(data.room);
+        return true;
+      }
+    } catch {}
+    return false;
   }
 
   function connectPvpStream(roomId) {
     if (pvpEventSource) pvpEventSource.close();
-    pvpEventSource = new EventSource(pvpUrl(`/api/rooms/${roomId}/events`));
-    pvpEventSource.onmessage = (ev) => {
+    const token = pvpToken;
+    const stream = new EventSource(pvpUrl(`/api/rooms/${roomId}/events`));
+    pvpEventSource = stream;
+    stream.onopen = () => {
+      if (pvpEventSource === stream) syncPvpRoom(roomId, token);
+    };
+    stream.onmessage = (ev) => {
+      if (pvpEventSource !== stream) return;
       try {
-        const room = JSON.parse(ev.data);
-        room.mySide = playerSide;
-        applyPvpRoomState(room);
+        applyPvpRoomState(JSON.parse(ev.data));
       } catch {}
     };
     startPvpClockTicker();
@@ -2454,14 +2503,14 @@
       }
       pvpRoomId = data.roomId;
       pvpToken = data.playerToken;
-      playerSide = data.side;
+      pvpSeat = data.role;
+      if (data.side === 'r' || data.side === 'b') playerSide = data.side;
       localStorage.setItem(`xiangqi_pvp_token_${pvpRoomId}`, pvpToken);
       history = [];
       pvpRenderedChatIds = new Set();
       clearMobileChatPreview();
       chatMessagesEl.innerHTML = '';
       appendChatMsg('bot', `Đã tạo phòng **${pvpRoomId}**. Chia sẻ link hoặc mã QR cho bạn bè nhé!`);
-      data.room.mySide = playerSide;
       pvpSetupView.classList.add('hidden');
       pvpShareView.classList.remove('hidden');
       showMatch();
@@ -2498,13 +2547,13 @@
       }
       pvpRoomId = data.roomId;
       pvpToken = data.playerToken;
-      playerSide = data.side;
+      pvpSeat = data.role;
+      if (data.side === 'r' || data.side === 'b') playerSide = data.side;
       localStorage.setItem(`xiangqi_pvp_token_${pvpRoomId}`, pvpToken);
       history = [];
       pvpRenderedChatIds = new Set();
       clearMobileChatPreview();
       chatMessagesEl.innerHTML = '';
-      data.room.mySide = playerSide;
       showMatch();
       applyPvpRoomState(data.room, true);
       connectPvpStream(pvpRoomId);
@@ -2523,7 +2572,7 @@
 
   async function sendPvpMove(move, notation) {
     if (!pvpRoomId || !pvpToken) return;
-    const request = { roomId: pvpRoomId };
+    const request = { roomId: pvpRoomId, gameId: pvpRoom?.gameId };
     pendingPvpMove = request;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
@@ -2531,13 +2580,12 @@
       const res = await fetch(pvpUrl(`/api/rooms/${request.roomId}/move`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerToken: pvpToken, move, notation }),
+        body: JSON.stringify({ playerToken: pvpToken, gameId: request.gameId, move, notation }),
         signal: controller.signal,
       });
       const data = await res.json();
       if (pendingPvpMove !== request) return;
       if (data.ok && data.room) {
-        data.room.mySide = playerSide;
         applyPvpRoomState(data.room);
         return;
       }
@@ -2563,7 +2611,6 @@
       });
       const data = await res.json();
       if (data.ok && data.room) {
-        data.room.mySide = playerSide;
         applyPvpRoomState(data.room);
       }
     } catch {}
@@ -2573,15 +2620,18 @@
   async function requestPvpResign() {
     if (!pvpRoomId || !pvpToken || pvpResigning) return false;
     pvpResigning = true;
+    const roomId = pvpRoomId;
+    const token = pvpToken;
+    const gameId = pvpRoom?.gameId;
     try {
-      const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}/resign`), {
+      const res = await fetch(pvpUrl(`/api/rooms/${roomId}/resign`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerToken: pvpToken }),
+        body: JSON.stringify({ playerToken: token, gameId }),
       });
       const data = await res.json();
+      if (pvpRoomId !== roomId || pvpToken !== token || pvpRoom?.gameId !== gameId) return false;
       if (data.ok && data.room) {
-        data.room.mySide = playerSide;
         applyPvpRoomState(data.room);
         return true;
       }
@@ -2595,20 +2645,123 @@
     return false;
   }
 
-  async function requestPvpRematch() {
-    if (!pvpRoomId || !pvpToken) return;
+  function supportsPvpRematch(room) {
+    return Number.isInteger(room?.gameId) && Number.isInteger(room.version) &&
+      Object.hasOwn(room, 'rematchOffer') && Object.hasOwn(room, 'rematchResult');
+  }
+
+  function schedulePvpRematchRefresh(minDelay = 0) {
+    clearTimeout(pvpRematchTimer);
+    pvpRematchTimer = null;
+    const offer = pvpRoom?.rematchOffer;
+    if (!Number.isFinite(offer?.expiresAtMs)) return;
+    const roomId = pvpRoomId;
+    const token = pvpToken;
+    // This timer asks the server for the outcome. Only its snapshot can expire the offer.
+    const delay = Math.min(31000, Math.max(minDelay, offer.expiresAtMs - Date.now() + 100));
+    pvpRematchTimer = setTimeout(async () => {
+      pvpRematchTimer = null;
+      await syncPvpRoom(roomId, token);
+      if (pvpRoomId === roomId && pvpToken === token && pvpRoom?.rematchOffer?.id === offer.id &&
+          pvpRematchTimer === null) schedulePvpRematchRefresh(5000);
+    }, delay);
+  }
+
+  function renderPvpRematch() {
+    const room = gameMode === 'pvp' ? pvpRoom : null;
+    const canOffer = room?.status === 'finished' && room.playersJoined === 2;
+    const supported = supportsPvpRematch(room) && (pvpSeat === 'host' || pvpSeat === 'guest');
+    const offer = canOffer && supported && room.rematchOffer?.gameId === room.gameId ? room.rematchOffer : null;
+    const outgoing = offer?.fromSeat === pvpSeat;
+    const result = room?.rematchResult;
+    const resultText = {
+      accepted: 'Đã đồng ý đánh lại.',
+      declined: 'Lời mời đánh lại đã bị từ chối.',
+      cancelled: 'Lời mời đánh lại đã được hủy.',
+      expired: 'Lời mời đánh lại đã hết hạn.',
+    };
+    let message = '';
+    if (canOffer && !supported) {
+      message = 'Máy chủ hiện chưa hỗ trợ đánh lại. Vui lòng thử lại sau khi máy chủ được cập nhật.';
+    } else if (offer) {
+      const choice = offer.swapSides ? 'Đánh lại & đổi phe' : 'Đánh lại';
+      message = outgoing ? `${choice} · Đang chờ đối thủ` : `Đối thủ mời: ${choice}`;
+    } else if (result && (result.gameId === room.gameId ||
+                         (result.status === 'accepted' && !room.moves.length && room.status === 'playing'))) {
+      message = resultText[result.status] || '';
+    }
+    pvpRematch.classList.toggle('hidden', !(room && (canOffer || message || pvpRematchError)));
+    pvpRematchStatus.textContent = message;
+    pvpRematchErrorEl.textContent = pvpRematchError;
+    for (const button of pvpRematchButtons) {
+      const action = button.dataset.rematch;
+      const visible = offer ? (outgoing ? action === 'cancel' : action === 'accept' || action === 'decline')
+        : canOffer && action === 'offer';
+      button.classList.toggle('hidden', !visible);
+      button.disabled = !supported || Boolean(pvpRematchRequest);
+    }
+  }
+
+  async function requestPvpRematch(action, swapSides) {
+    if (!pvpRoomId || !pvpToken || pvpRematchRequest ||
+        pvpRoom?.status !== 'finished' || pvpRoom.playersJoined !== 2 || !supportsPvpRematch(pvpRoom) ||
+        (pvpSeat !== 'host' && pvpSeat !== 'guest')) return;
+    const offer = pvpRoom.rematchOffer;
+    if (action === 'offer' ? Boolean(offer)
+        : (!offer || offer.gameId !== pvpRoom.gameId || (offer.fromSeat === pvpSeat) !== (action === 'cancel'))) return;
+    const roomId = pvpRoomId;
+    const token = pvpToken;
+    const previousResultId = pvpRoom.rematchResult?.id;
+    const request = action === 'offer'
+      ? { action, swapSides, gameId: pvpRoom.gameId, requestId: crypto.randomUUID?.() ||
+          Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-') }
+      : { action, offerId: pvpRoom.rematchOffer?.id };
+    if (action !== 'offer' && !request.offerId) return;
+    pvpRematchRequest = request;
+    pvpRematchError = '';
+    renderPvpRematch();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}/rematch`), {
+      const res = await fetch(pvpUrl(`/api/rooms/${roomId}/rematch`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerToken: pvpToken }),
+        body: JSON.stringify({ playerToken: token, ...request }),
+        signal: controller.signal,
       });
       const data = await res.json();
-      if (data.ok && data.room) {
-        playerSide = data.room.mySide = playerSide === 'r' ? 'b' : 'r';
-        applyPvpRoomState(data.room, true);
+      if (pvpRematchRequest !== request) return;
+      if (data.room) applyPvpRoomState(data.room);
+      if (!data.ok) {
+        pvpRematchError = data.error || 'Không thể xử lý lời mời đánh lại.';
+        renderPvpRematch();
+        await syncPvpRoom(roomId, token, AbortSignal.timeout(5000));
       }
-    } catch {}
+    } catch {
+      if (pvpRematchRequest !== request) return;
+      pvpRematchError = 'Mất kết nối khi gửi yêu cầu. Đang đồng bộ lại với máy chủ…';
+      renderPvpRematch();
+      const synced = await syncPvpRoom(roomId, token, AbortSignal.timeout(5000));
+      if (pvpRematchRequest === request) {
+        const visibleOffer = pvpRoom.rematchOffer || pvpRoom.rematchResult;
+        const acknowledged = action === 'offer'
+          ? visibleOffer?.gameId === request.gameId && visibleOffer.fromSeat === pvpSeat &&
+            visibleOffer.swapSides === swapSides && visibleOffer.id !== previousResultId
+          : pvpRoom.rematchResult?.id === request.offerId &&
+            pvpRoom.rematchResult.status === ({ accept: 'accepted', decline: 'declined', cancel: 'cancelled' })[action];
+        pvpRematchError = synced && acknowledged ? '' : 'Chưa xác nhận được yêu cầu đánh lại.';
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (pvpRematchRequest === request) {
+        pvpRematchRequest = null;
+        renderPvpRematch();
+      }
+    }
+  }
+
+  for (const button of pvpRematchButtons) {
+    button.addEventListener('click', () => requestPvpRematch(button.dataset.rematch, button.dataset.swap === 'true'));
   }
 
   function leavePvpRoom() {
@@ -2617,6 +2770,7 @@
     pvpRoomId = null;
     pvpToken = null;
     pvpRoom = null;
+    renderPvpRematch();
     pvpEndReason = null;
     rememberGameMode();
     render();
@@ -2672,6 +2826,7 @@
       pvpRoomId = null;
       pvpToken = null;
       pvpRoom = null;
+      renderPvpRematch();
       pvpEndReason = null;
       closePvpModal();
       if (isAi && shouldOpenModal) {
@@ -2843,7 +2998,6 @@
   const previousGame = readAutoSave();
   let roomRequestPending = false;
 
-
   function matchVisible() {
     return !matchScreen.classList.contains('hidden');
   }
@@ -2897,6 +3051,21 @@
   document.getElementById('btn-home').addEventListener('click', async () => {
     if (await confirmDeparture('về menu chính')) showHome();
   });
+  function refreshPvpOnResume() {
+    if (gameMode !== 'pvp' || !pvpRoomId || !pvpToken) return;
+    if (!pvpEventSource || pvpEventSource.readyState === EventSource.CLOSED) {
+      connectPvpStream(pvpRoomId);
+    }
+    syncPvpRoom(pvpRoomId, pvpToken);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshPvpOnResume();
+  });
+  window.Capacitor?.Plugins?.App?.addListener('appStateChange', ({ isActive }) => {
+    if (isActive) refreshPvpOnResume();
+  }).catch(() => {});
+
   document.getElementById('btn-exit').addEventListener('click', () => {
     const nativeApp = window.Capacitor?.Plugins?.App;
     if (window.Capacitor?.getPlatform() === 'android' && nativeApp) {
