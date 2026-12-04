@@ -2240,7 +2240,7 @@
     }
     if (btnRepPlay) {
       btnRepPlay.classList.remove('playing');
-      btnRepPlay.textContent = '▶ Phát lại';
+      document.getElementById('replay-action-label').textContent = 'Phát lại';
     }
   }
 
@@ -2252,7 +2252,7 @@
       jumpToPly(0, false);
     }
     btnRepPlay.classList.add('playing');
-    btnRepPlay.textContent = '⏸ Tạm dừng';
+    document.getElementById('replay-action-label').textContent = 'Tạm dừng';
 
     const stepForward = () => {
       const cur = viewPly === null ? history.length : viewPly;
