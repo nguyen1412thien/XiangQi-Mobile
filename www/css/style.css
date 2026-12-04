@@ -4459,3 +4459,24 @@ select:focus-visible {
     justify-self: start;
   }
 }
+
+.match-actions .btn {
+  align-items: center;
+}
+
+#game-controls .match-menu-actions .btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-color: transparent;
+  background: transparent;
+}
+
+#game-controls .match-menu-actions .btn:hover,
+#game-controls .match-menu-actions .btn:active {
+  background: var(--surface-2);
+}
+
+#game-controls .match-menu-actions .ui-icon {
+  color: var(--accent);
+}

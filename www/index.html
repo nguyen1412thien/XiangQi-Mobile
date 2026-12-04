@@ -28,6 +28,9 @@
     <symbol id="icon-last" viewBox="0 0 24 24"><path d="M19 5v14M6 5l7 7-7 7"/></symbol>
     <symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
     <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="icon-new" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8m-4-4v8"/></symbol>
+    <symbol id="icon-save" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M7 12H5l-2 4v4h18v-4l-2-4h-2M3 16h5l2 2h4l2-2h5"/></symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10"/></symbol>
     <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   </svg>
   <main id="home-screen" class="home-screen">
@@ -47,19 +50,15 @@
         <form method="dialog"><button class="btn-icon" aria-label="Đóng menu"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></form>
       </div>
       <div class="match-menu-actions">
-        <button id="btn-new-game" class="btn btn-secondary">Ván mới</button>
-        <button id="btn-saves" class="btn btn-secondary">Lưu</button>
+        <button id="btn-new-game" class="btn btn-secondary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-new"></use></svg><span>Ván mới</span></button>
+        <button id="btn-saves" class="btn btn-secondary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg><span>Lưu</span></button>
         <hr class="match-menu-divider">
-        <button id="btn-home" class="btn btn-secondary">Menu</button>
+        <button id="btn-home" class="btn btn-secondary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-home"></use></svg><span>Menu</span></button>
         <button id="btn-settings" class="btn btn-secondary btn-settings" title="Cài đặt font chữ, đồ họa &amp; bố cục">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-            <span>Cài đặt</span>
-          </button>
+          <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-settings"></use></svg><span>Cài đặt</span>
+        </button>
         <button id="btn-resume-autosave" class="btn btn-secondary hidden">Mở ván tự động lưu</button>
-        <button id="btn-pvp-lobby" class="btn btn-secondary hidden">Phòng PvP</button>
+        <button id="btn-pvp-lobby" class="btn btn-secondary hidden"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-chat"></use></svg><span>Phòng PvP</span></button>
         <div class="control-group" id="ai-controls-group">
           <label class="control-item" title="Độ khó Bot (1 Tân Thủ – 10 Chí Tôn)">
             <span>Cấp AI:</span>
@@ -87,7 +86,6 @@
         </div>
 
       </div>
-      <form method="dialog"><button class="btn btn-primary pvp-full-btn">Tiếp tục ván</button></form>
     </dialog>
 
     <main class="main-layout" id="main-layout">
