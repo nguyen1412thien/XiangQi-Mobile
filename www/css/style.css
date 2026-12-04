@@ -4014,3 +4014,242 @@ body[data-theme="forest"] .forest-fab-bar {
 
 .pvp-rematch [role] { margin-bottom: 6px; }
 .pvp-rematch [role]:empty { display: none; }
+
+.new-game-confirmation-actions,
+.gameover-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.new-game-confirmation-actions {
+  margin-top: 16px;
+}
+
+/* Native iOS layout metrics for the Mobile shell. */
+#home-screen {
+  width: min(100%, 430px);
+  gap: 26px;
+  padding: 54px 20px;
+}
+
+#home-screen .home-emblem {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  border-radius: 19px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 43px;
+}
+
+.home-settings {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 6px);
+  right: calc(env(safe-area-inset-right) + 20px);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 22px;
+}
+
+.home-actions {
+  gap: 10px;
+}
+
+.home-actions [data-start-mode] {
+  display: grid;
+  gap: 3px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 75%, var(--bg) 25%);
+}
+
+.home-actions [data-start-mode] span {
+  white-space: normal;
+  font-weight: 400;
+}
+
+.match-toolbar,
+body[data-theme="forest"] .match-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 480px);
+  margin-inline: auto;
+  padding: 0 20px max(8px, env(safe-area-inset-bottom));
+}
+
+.match-actions {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 62px;
+  align-items: stretch;
+  gap: 0;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-2) 78%, var(--bg) 22%);
+}
+
+.mode-local .match-actions {
+  flex: 0 1 200px;
+  margin: 0;
+}
+
+.match-actions .btn {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.toolbar-symbol {
+  height: 25px;
+  font-size: 21px;
+  line-height: 25px;
+}
+
+#btn-resign {
+  color: var(--accent);
+}
+
+#btn-match-menu {
+  flex: 0 0 62px;
+  height: 62px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 26px;
+  pointer-events: auto;
+}
+
+#game-controls {
+  position: fixed;
+  inset: auto max(20px, calc((100vw - 440px) / 2)) calc(78px + env(safe-area-inset-bottom)) auto;
+  width: min(250px, calc(100% - 40px));
+  max-height: max(110px, calc(100dvh - 100px));
+  margin: 0;
+  padding: 12px;
+  border-radius: 24px;
+}
+
+#game-controls::backdrop {
+  background: transparent;
+}
+
+#game-controls .modal-header h2 {
+  font-size: 14px;
+}
+
+.status-banner {
+  border-radius: 16px;
+}
+
+.modal-backdrop,
+.match-menu,
+body[data-theme="forest"] .gameover-overlay,
+.gameover-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.modal-card,
+.match-menu {
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 82%, var(--bg) 18%);
+}
+
+.gameover-overlay,
+body[data-theme="forest"] .gameover-overlay {
+  background: transparent;
+  padding: 8px;
+}
+
+.gameover-card,
+body[data-theme="forest"] .gameover-card {
+  width: min(100%, 264px);
+  gap: 12px;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 80%, var(--bg) 20%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.gameover-actions {
+  width: 100%;
+  align-items: stretch;
+}
+
+.gameover-actions .btn {
+  min-height: 44px;
+  border-radius: 999px;
+  padding-inline: 6px;
+}
+
+@media (max-width: 360px) {
+  .match-toolbar,
+  body[data-theme="forest"] .match-toolbar {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+  .main-layout .chat-panel,
+  .main-layout .moves-panel {
+    bottom: calc(62px + max(8px, env(safe-area-inset-bottom)));
+  }
+}
+
+/* The footer is the only entry point for these panels in Mobile. */
+.mobile-panel-switch {
+  display: none !important;
+}
+
+.match-menu-divider {
+  width: 100%;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  #ai-modal,
+  #settings-modal,
+  #saves-modal,
+  #pvp-modal {
+    align-items: end;
+    padding: 0;
+  }
+
+  #settings-modal .modal-card,
+  #saves-modal .modal-card,
+  #pvp-modal .modal-card {
+    min-height: min(50dvh, 380px);
+  }
+
+  .modal-backdrop .modal-card {
+    width: 100%;
+    max-height: 92dvh;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    overflow-y: auto;
+  }
+
+  #ai-modal .modal-card {
+    min-height: min(245px, 90dvh);
+  }
+}

@@ -11,16 +11,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="css/style.css?v=20261204-toolbar" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-ios-flows" />
 </head>
 <body>
   <main id="home-screen" class="home-screen">
-    <h1>Cờ Tướng</h1>
+    <h1 class="home-emblem" aria-label="Cờ Tướng">象</h1>
+    <button type="button" class="btn btn-secondary home-settings" id="btn-home-settings" aria-label="Cài đặt">⚙</button>
     <nav class="home-actions" aria-label="Menu chính">
       <button type="button" class="btn btn-primary" data-start-mode="ai"><strong>AI</strong><span>Chơi với máy</span></button>
       <button type="button" class="btn btn-secondary" data-start-mode="local"><strong>2P</strong><span>Hai người chơi trên cùng thiết bị</span></button>
       <button type="button" class="btn btn-secondary" data-start-mode="pvp"><strong>PvP</strong><span>Chơi trực tuyến với người khác</span></button>
-      <button type="button" class="btn btn-secondary" id="btn-home-settings">Cài đặt</button>
       <button type="button" class="btn btn-secondary" id="btn-exit">Thoát</button>
     </nav>
   </main>
@@ -36,16 +36,17 @@
         <form method="dialog"><button class="btn-icon" aria-label="Đóng menu">✕</button></form>
       </div>
       <div class="match-menu-actions">
-          <button id="btn-settings" class="btn btn-secondary btn-settings" title="Cài đặt font chữ, đồ họa &amp; bố cục">
+        <button id="btn-new-game" class="btn btn-secondary">Ván mới</button>
+        <button id="btn-saves" class="btn btn-secondary">Lưu</button>
+        <hr class="match-menu-divider">
+        <button id="btn-home" class="btn btn-secondary">Menu</button>
+        <button id="btn-settings" class="btn btn-secondary btn-settings" title="Cài đặt font chữ, đồ họa &amp; bố cục">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
             <span>Cài đặt</span>
           </button>
-        <button id="btn-new-game" class="btn btn-secondary">Ván mới</button>
-        <button id="btn-home" class="btn btn-secondary">Về menu chính</button>
-        <button id="btn-saves" class="btn btn-secondary">Ván đã lưu</button>
         <button id="btn-resume-autosave" class="btn btn-secondary hidden">Mở ván tự động lưu</button>
         <button id="btn-pvp-lobby" class="btn btn-secondary hidden">Phòng PvP</button>
         <button id="btn-sound" class="btn-icon" title="Bật/Tắt âm thanh" aria-label="Bật/Tắt âm thanh"></button>
@@ -164,11 +165,9 @@
           <div id="pvp-rematch-status" role="status"></div>
           <div id="pvp-rematch-error" role="alert"></div>
           <div class="pvp-rematch-actions">
-            <button type="button" class="btn btn-primary" data-rematch="offer">Đánh lại</button>
-            <button type="button" class="btn btn-secondary" data-rematch="offer" data-swap="true">Đánh lại &amp; đổi phe</button>
             <button type="button" class="btn btn-primary" data-rematch="accept">Đồng ý</button>
             <button type="button" class="btn btn-secondary" data-rematch="decline">Từ chối</button>
-            <button type="button" class="btn btn-secondary" data-rematch="cancel">Hủy</button>
+            <button type="button" class="btn btn-secondary" data-rematch="cancel">Hủy lời mời</button>
           </div>
         </section>
 
@@ -215,12 +214,12 @@
 
     <footer class="match-toolbar">
       <div class="match-actions" role="group" aria-label="Thao tác trong ván">
-        <button type="button" class="btn btn-secondary" id="btn-toggle-moves" aria-controls="workspace-moves" aria-expanded="false">Biên bản</button>
-        <button type="button" class="btn btn-secondary" id="btn-coach" aria-controls="workspace-chat" aria-expanded="false">Cố vấn</button>
-        <button type="button" class="btn btn-secondary hidden" id="btn-toggle-chat" aria-controls="workspace-chat" aria-expanded="false">Chat</button>
-        <button type="button" class="btn btn-secondary" id="btn-resign">Đầu hàng</button>
-        <button type="button" class="btn btn-primary" id="btn-match-menu" aria-haspopup="dialog">Menu</button>
+        <button type="button" class="btn btn-secondary" id="btn-toggle-moves" aria-controls="workspace-moves" aria-expanded="false"><span class="toolbar-symbol" aria-hidden="true">☷</span>Biên bản</button>
+        <button type="button" class="btn btn-secondary" id="btn-coach" aria-controls="workspace-chat" aria-expanded="false"><span class="toolbar-symbol" aria-hidden="true">✧</span>Cố vấn</button>
+        <button type="button" class="btn btn-secondary hidden" id="btn-toggle-chat" aria-controls="workspace-chat" aria-expanded="false"><span class="toolbar-symbol" aria-hidden="true">☏</span>Chat</button>
+        <button type="button" class="btn btn-secondary" id="btn-resign"><span class="toolbar-symbol" aria-hidden="true">⚑</span>Đầu hàng</button>
       </div>
+      <button type="button" class="btn btn-secondary" id="btn-match-menu" aria-haspopup="dialog" aria-label="Menu">⋯</button>
     </footer>
 
     <!-- Nút nổi mở Chat & Biên bản khi dùng Rừng Cổ Tích (Pixel) -->
@@ -294,6 +293,15 @@
   </div>
 
   <!-- Modal Chọn Tùy Chọn Đánh Với Máy (AI) -->
+  <dialog id="new-game-confirmation" class="match-menu" aria-labelledby="new-game-confirmation-title">
+    <h2 id="new-game-confirmation-title">Bắt đầu ván mới?</h2>
+    <p>Ván mới sẽ thay thế ván đang chơi.</p>
+    <form method="dialog" class="new-game-confirmation-actions">
+      <button class="btn btn-secondary" value="cancel" autofocus>Tiếp tục</button>
+      <button class="btn btn-primary" value="start">Ván mới</button>
+    </form>
+  </dialog>
+
   <div id="ai-modal" class="modal-backdrop hidden">
     <div class="modal-card pvp-modal-card">
       <div class="modal-header">
@@ -330,7 +338,7 @@
             </span>
           </label>
         </div>
-        <button id="btn-start-ai-game" class="btn btn-primary pvp-full-btn">Bắt đầu ván đấu</button>
+        <button id="btn-start-ai-game" class="btn btn-primary pvp-full-btn">Bắt đầu</button>
       </div>
     </div>
   </div>
@@ -435,6 +443,6 @@
   <script src="js/coach.js?v=20261203"></script>
   <script src="js/qr.js?v=20261202"></script>
   <script src="js/forest-scene.js?v=6"></script>
-  <script src="js/app.js?v=20261204-red-file-notation"></script>
+  <script src="js/app.js?v=20261204-ios-flows"></script>
 </body>
 </html>
