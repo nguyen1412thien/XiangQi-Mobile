@@ -1182,6 +1182,14 @@
     });
     if (viewPly === null) {
       moveListEl.scrollTop = moveListEl.scrollHeight;
+    } else if (replayTimer) {
+      const activeRow = moveListEl.querySelector('.move-active')?.parentElement;
+      if (activeRow) {
+        const listBounds = moveListEl.getBoundingClientRect();
+        const rowBounds = activeRow.getBoundingClientRect();
+        moveListEl.scrollTop += Math.min(0, rowBounds.top - listBounds.top)
+          + Math.max(0, rowBounds.bottom - listBounds.bottom);
+      }
     }
   }
 
@@ -1364,9 +1372,12 @@
     const review = actions.querySelector('#btn-overlay-review');
     if (review) {
       review.disabled = history.length === 0;
-      review.addEventListener('click', () => {
-        jumpToPly(0);
+      review.addEventListener('click', (event) => {
+        event.stopPropagation();
+        stopReplayAuto();
+        overlayDismissed = true;
         openMoveHistory();
+        jumpToPly(history.length);
       });
       const newGame = actions.querySelector('#btn-overlay-new-game');
       newGame.disabled = !canRematch || Boolean(pvpRematchRequest);
@@ -2274,11 +2285,10 @@
       }
       jumpToPly(cur + 1, true);
       if (cur + 1 >= history.length) {
-        setTimeout(stopReplayAuto, 800);
+        stopReplayAuto();
       }
     };
 
-    stepForward();
     replayTimer = setInterval(stepForward, 1200);
   }
 
