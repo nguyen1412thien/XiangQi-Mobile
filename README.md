@@ -1,6 +1,6 @@
 # XiangQi-Mobile
 
-Phiên bản đóng gói **Cờ Tướng (XiangQi)** cho **iOS** và **Android** sử dụng **Capacitor**, bọc lại từ `XiangQi-Web/web`.
+Phiên bản đóng gói **Cờ Tướng (XiangQi)** cho **iOS** và **Android** sử dụng **Capacitor**, với mã nguồn giao diện riêng trong `www/`.
 
 ## Chế độ hoạt động
 
@@ -20,7 +20,6 @@ Phiên bản đóng gói **Cờ Tướng (XiangQi)** cho **iOS** và **Android**
 ```bash
 npm run sync
 ```
-*(Hoặc nếu muốn copy mới từ `../XiangQi-Web/web` sang `www/` rồi sync: `npm run sync:from-web`)*
 
 ### 2. Chạy trên Android
 ```bash

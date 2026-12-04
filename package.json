@@ -5,7 +5,6 @@
   "private": true,
   "scripts": {
     "sync": "npx cap sync",
-    "sync:from-web": "rm -rf www && cp -R ../XiangQi-Web/web www && npx cap sync",
     "ios": "npx cap open ios",
     "android": "npx cap open android"
   },
