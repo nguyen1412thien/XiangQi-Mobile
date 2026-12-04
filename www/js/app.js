@@ -3172,7 +3172,21 @@
     dialog.showModal();
   }
 
-  document.getElementById('btn-match-menu').addEventListener('click', () => openDialog(matchMenu));
+  const matchMenuButton = document.getElementById('btn-match-menu');
+
+  function positionMatchMenu() {
+    const anchor = matchMenuButton.getBoundingClientRect();
+    matchMenu.style.setProperty('--menu-right', `${Math.max(12, innerWidth - anchor.right)}px`);
+    matchMenu.style.setProperty('--menu-bottom', `${innerHeight - anchor.top + 8}px`);
+  }
+
+  matchMenuButton.addEventListener('click', () => {
+    positionMatchMenu();
+    openDialog(matchMenu);
+  });
+  window.addEventListener('resize', () => {
+    if (matchMenu.open) positionMatchMenu();
+  });
   matchMenu.addEventListener('click', (event) => {
     if (event.target !== matchMenu) return;
     const { left, right, top, bottom } = matchMenu.getBoundingClientRect();

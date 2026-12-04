@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="css/style.css?v=20261204-mobile-review" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-compact-menu" />
 </head>
 <body>
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -44,11 +44,7 @@
   </main>
 
   <div class="app-container hidden">
-    <dialog id="game-controls" class="match-menu" aria-labelledby="match-menu-title">
-      <div class="modal-header">
-        <h2 id="match-menu-title">Menu trong ván</h2>
-        <form method="dialog"><button class="btn-icon" aria-label="Đóng menu"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></form>
-      </div>
+    <dialog id="game-controls" class="match-menu" aria-label="Menu trong ván">
       <div class="match-menu-actions">
         <button id="btn-new-game" class="btn btn-secondary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-new"></use></svg><span>Ván mới</span></button>
         <button id="btn-saves" class="btn btn-secondary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-save"></use></svg><span>Lưu</span></button>
@@ -59,7 +55,7 @@
         </button>
         <button id="btn-resume-autosave" class="btn btn-secondary hidden">Mở ván tự động lưu</button>
         <button id="btn-pvp-lobby" class="btn btn-secondary hidden"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-chat"></use></svg><span>Phòng PvP</span></button>
-        <div class="control-group" id="ai-controls-group">
+        <div class="control-group" id="ai-controls-group" hidden>
           <label class="control-item" title="Độ khó Bot (1 Tân Thủ – 10 Chí Tôn)">
             <span>Cấp AI:</span>
             <select id="ai-level">
@@ -451,6 +447,6 @@
   <script src="js/coach.js?v=20261203"></script>
   <script src="js/qr.js?v=20261202"></script>
   <script src="js/forest-scene.js?v=6"></script>
-  <script src="js/app.js?v=20261204-mobile-review"></script>
+  <script src="js/app.js?v=20261204-compact-menu"></script>
 </body>
 </html>
