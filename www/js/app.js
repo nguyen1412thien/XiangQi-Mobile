@@ -1298,10 +1298,15 @@
         </div>
         <div class="gameover-sub">${subText}</div>
         <div class="gameover-actions">
+          ${gameMode === 'ai' ? '<button class="btn btn-secondary" id="btn-overlay-new-game">Ván mới</button>' : ''}
           <button class="btn btn-primary" id="btn-overlay-review">Xem lại ván</button>
         </div>
       </div>
     `;
+    gameoverOverlay.querySelector('#btn-overlay-new-game')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openAiModal();
+    });
     gameoverOverlay.querySelector('#btn-overlay-review').addEventListener('click', (e) => {
       e.stopPropagation();
       overlayDismissed = true;
