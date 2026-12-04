@@ -884,18 +884,6 @@ body.mode-pvp .board-wrapper {
   gap: 4px;
 }
 
-#btn-chat-sound .chat-mute-slash {
-  display: none;
-}
-
-#btn-chat-sound.is-muted {
-  opacity: 0.5;
-}
-
-#btn-chat-sound.is-muted .chat-mute-slash {
-  display: inline;
-}
-
 .chat-panel .panel-title-drag {
   min-width: 0;
 }
@@ -4445,4 +4433,28 @@ select:focus-visible {
 .modal-card input:not([role="switch"]) {
   min-width: 0;
   max-width: 100%;
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  body:not([data-theme="forest"]) .status-banner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "turn" "opening";
+    padding-inline: 12px;
+  }
+
+  body.mode-pvp:not([data-theme="forest"]) .status-banner {
+    grid-template-areas: "turn" "clocks" "opening";
+  }
+
+  body:not([data-theme="forest"]) .status-banner #status-text,
+  body:not([data-theme="forest"]) .status-banner .opening-tag {
+    display: block;
+    min-height: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body:not([data-theme="forest"]) .status-banner .opening-tag {
+    justify-self: start;
+  }
 }
