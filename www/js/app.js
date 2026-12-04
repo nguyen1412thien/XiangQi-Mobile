@@ -34,8 +34,6 @@
   const moveListEl = document.getElementById('move-list');
   const moveCountEl = document.getElementById('move-count');
 
-  const eloValueEl = document.getElementById('elo-value');
-  const streakBadgeEl = document.getElementById('streak-badge');
   const playerSideSelect = document.getElementById('player-side');
   const aiLevelSelect = document.getElementById('ai-level');
   const pieceStyleSelect = document.getElementById('piece-style');
@@ -126,10 +124,6 @@
   const savedSide = localStorage.getItem('xiangqi_player_side');
   if (savedSide === 'r' || savedSide === 'b' || savedSide === 'random') playerSideSelect.value = savedSide;
   let playerSide = resolvePlayerSide(playerSideSelect.value);
-  let playerElo = Number(localStorage.getItem('xiangqi_player_elo') || '1200');
-  let winStreak = Number(localStorage.getItem('xiangqi_win_streak') || '0');
-  let lastEloDelta = null;
-  let lastStreakBonus = 0;
   function getSelectedAILevel(fromStorage = false) {
     const src = fromStorage
       ? localStorage.getItem('xiangqi_ai_level') || aiLevelSelect?.value || '5'
@@ -141,19 +135,6 @@
   if (aiLevelSelect) {
     aiLevelSelect.value = String(aiLevel);
   }
-  function renderEloBadge() {
-    if (eloValueEl) eloValueEl.textContent = String(playerElo);
-    if (!streakBadgeEl) return;
-    if (winStreak >= 2) {
-      streakBadgeEl.classList.remove('hidden');
-      streakBadgeEl.title = `Chuỗi ${winStreak} trận thắng liên tiếp`;
-      streakBadgeEl.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>x${winStreak}`;
-    } else {
-      streakBadgeEl.classList.add('hidden');
-      streakBadgeEl.innerHTML = '';
-    }
-  }
-  renderEloBadge();
   let selected = null;
   let legalHints = [];
   let suggestedMove = null;
@@ -1273,15 +1254,6 @@
         : 'r';
     const playerWon = winnerSide === playerSide;
     const winnerLabel = winnerSide === 'r' ? 'Đỏ' : 'Đen';
-    const streakText =
-      gameMode === 'ai' && playerWon && lastStreakBonus > 0
-        ? ` • Chuỗi thắng x${winStreak} (+${lastStreakBonus} thưởng)`
-        : '';
-    const deltaText =
-      gameMode === 'ai' && lastEloDelta !== null
-        ? ` • Elo: ${playerElo} (${lastEloDelta >= 0 ? '+' : ''}${lastEloDelta})${streakText}`
-        : '';
-
     const titleText =
       gameMode === 'local'
         ? `${winnerLabel.toUpperCase()} THẮNG!`
@@ -1298,8 +1270,8 @@
         : pvpEndReason === 'timeout_move'
         ? `${winnerLabel} thắng do quá thời gian nước đi`
         : resignedSide || pvpEndReason === 'resign'
-        ? `${winnerLabel} thắng do đối phương đầu hàng sau ${history.length} nước${deltaText}`
-        : `${winnerLabel} chiếu bí sau ${history.length} nước${deltaText}`;
+        ? `${winnerLabel} thắng do đối phương đầu hàng sau ${history.length} nước`
+        : `${winnerLabel} chiếu bí sau ${history.length} nước`;
 
     const isWinHighlight = gameMode === 'local' || playerWon;
     gameoverOverlay.classList.remove('hidden');
@@ -1341,30 +1313,6 @@
     if (button.getAttribute('aria-expanded') === 'false') button.click();
   }
 
-  function updateEloAfterGame(playerWon) {
-    const aiElo = 900 + aiLevel * 100;
-    const expected = 1 / (1 + Math.pow(10, (aiElo - playerElo) / 400));
-    const score = playerWon ? 1 : 0;
-    let baseDelta = Math.round(32 * (score - expected));
-    if (playerWon && baseDelta < 10) baseDelta = 10;
-
-    if (playerWon) {
-      winStreak += 1;
-      lastStreakBonus = winStreak >= 3 ? 10 : winStreak === 2 ? 5 : 0;
-    } else {
-      winStreak = 0;
-      lastStreakBonus = 0;
-    }
-
-    const totalDelta = baseDelta + lastStreakBonus;
-    playerElo = Math.max(600, playerElo + totalDelta);
-    lastEloDelta = totalDelta;
-    aiLevel = getSelectedAILevel();
-    localStorage.setItem('xiangqi_player_elo', String(playerElo));
-    localStorage.setItem('xiangqi_win_streak', String(winStreak));
-    renderEloBadge();
-  }
-
   function executeMove(move, animateSlide = true) {
     const boardBefore = cloneBoard(board);
     const notation = toNotation(boardBefore, move);
@@ -1404,7 +1352,6 @@
         hasAutoSavedFinishedGame = true;
         const winnerSide = turn === 'r' ? 'b' : 'r';
         const playerWon = winnerSide === playerSide;
-        updateEloAfterGame(playerWon);
         const resLabel = playerWon ? 'Thắng' : 'Thua';
         const nowStr = new Date().toLocaleString('vi-VN');
         saveCurrentGameToLibrary(`[${resLabel}] ${detectOpening(history)} (${nowStr})`);
@@ -1586,7 +1533,6 @@
     hasAutoSavedFinishedGame = false;
     aiThinking = false;
     playerSide = gameMode === 'local' ? 'r' : resolvePlayerSide(playerSideSelect.value);
-    lastEloDelta = null;
     aiLevel = getSelectedAILevel();
     if (Diorama && visualTheme === 'diorama') Diorama.update(dioramaBiome, playerSide === 'b');
     drawBoardSVG();
@@ -1630,7 +1576,6 @@
     legalHints = [];
     if (!hasAutoSavedFinishedGame) {
       hasAutoSavedFinishedGame = true;
-      if (gameMode === 'ai') updateEloAfterGame(false);
       const nowStr = new Date().toLocaleString('vi-VN');
       const prefix = gameMode === 'local' ? '[2 người • Đầu hàng]' : '[Đầu hàng]';
       saveCurrentGameToLibrary(`${prefix} ${detectOpening(history)} (${nowStr})`);
