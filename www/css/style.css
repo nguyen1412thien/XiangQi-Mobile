@@ -3938,7 +3938,6 @@ body[data-theme="forest"] .board-wrapper {
   padding-top: 6px;
 }
 
-.mobile-panel-switch,
 body[data-theme="forest"] .forest-fab-bar {
   display: none !important;
 }
