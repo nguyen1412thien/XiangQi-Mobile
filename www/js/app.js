@@ -3256,9 +3256,15 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshPvpOnResume();
   });
-  window.Capacitor?.Plugins?.App?.addListener('appStateChange', ({ isActive }) => {
-    if (isActive) refreshPvpOnResume();
-  }).catch(() => {});
+  async function observeNativeAppState() {
+    try {
+      await window.Capacitor?.Plugins?.App?.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) refreshPvpOnResume();
+      });
+    } catch (error) {
+      console.warn('Unable to observe native app state', error);
+    }
+  }
 
   previousGame.then((data) => {
     if (data) resumeAutosave.classList.remove('hidden');
@@ -3274,6 +3280,7 @@
   drawBoardSVG();
   render();
   initWorkspaceLayout();
+  void observeNativeAppState();
 
   const startupUrl = new URL(window.location.href);
   const invitedRoom = startupUrl.searchParams.get('mode') === 'ai' ? null : startupUrl.searchParams.get('room');
