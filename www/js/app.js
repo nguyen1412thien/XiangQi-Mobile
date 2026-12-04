@@ -47,7 +47,6 @@
   const dioramaFx = document.getElementById('diorama-fx');
   const btnNewGame = document.getElementById('btn-new-game');
   const btnResign = document.getElementById('btn-resign');
-  const btnSound = document.getElementById('btn-sound');
 
   const mobileLayout = window.matchMedia(
     '(max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse)'
@@ -1461,6 +1460,7 @@
     }
 
     const fireImpact = () => {
+      playMoveHaptic(Boolean(captured));
       if (captured) {
         triggerCaptureFX(captured, move.toR, move.toC);
         Sound.playCapture();
@@ -1691,36 +1691,43 @@
     syncStateToServer();
   });
 
-  function updateSoundBtn() {
-    const muted = Sound.isMuted();
-    btnSound.title = muted ? 'Âm thanh đang tắt (Bấm để bật)' : 'Âm thanh đang bật (Bấm để tắt)';
-    btnSound.classList.toggle('is-muted', muted);
-    btnSound.innerHTML = muted
-      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`
-      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
-  }
-  updateSoundBtn();
-  btnSound.addEventListener('click', () => {
+  const soundSetting = document.getElementById('settings-sound');
+  const chatSoundSetting = document.getElementById('settings-chat-sound');
+  const hapticsSetting = document.getElementById('settings-haptics');
+  const nativeHaptics = window.Capacitor?.isPluginAvailable?.('Haptics')
+    ? window.Capacitor.Plugins.Haptics
+    : null;
+  let hapticsEnabled = localStorage.getItem('xiangqi_haptics') === 'true';
+
+  soundSetting.checked = !Sound.isMuted();
+  chatSoundSetting.checked = !Sound.isChatMuted();
+  hapticsSetting.checked = hapticsEnabled;
+  hapticsSetting.disabled = !nativeHaptics && typeof navigator.vibrate !== 'function';
+  document.getElementById('settings-haptics-unavailable').classList.toggle('hidden', !hapticsSetting.disabled);
+
+  soundSetting.addEventListener('change', () => {
     Sound.toggleMute();
-    updateSoundBtn();
+    if (soundSetting.checked) Sound.playPickup();
+  });
+  chatSoundSetting.addEventListener('change', () => {
+    Sound.toggleChatMute();
+    if (chatSoundSetting.checked) Sound.playChatPing();
+  });
+  hapticsSetting.addEventListener('change', () => {
+    hapticsEnabled = hapticsSetting.checked;
+    localStorage.setItem('xiangqi_haptics', String(hapticsEnabled));
+    playMoveHaptic();
   });
 
-  const btnChatSound = document.getElementById('btn-chat-sound');
-  function updateChatSoundBtn() {
-    if (!btnChatSound || !Sound.isChatMuted) return;
-    const chatMuted = Sound.isChatMuted();
-    btnChatSound.title = chatMuted ? 'Âm thanh chat đang tắt (Bấm để bật)' : 'Âm thanh chat đang bật (Bấm để tắt)';
-    btnChatSound.classList.toggle('is-muted', chatMuted);
-    btnChatSound.setAttribute('aria-pressed', String(!chatMuted));
+  function playMoveHaptic(captured = false) {
+    if (!hapticsEnabled) return;
+    if (nativeHaptics) {
+      nativeHaptics.impact({ style: captured ? 'MEDIUM' : 'LIGHT' }).catch(() => {});
+    } else {
+      navigator.vibrate?.(captured ? 24 : 12);
+    }
   }
-  updateChatSoundBtn();
-  if (btnChatSound && Sound.toggleChatMute) {
-    btnChatSound.addEventListener('click', () => {
-      const nowMuted = Sound.toggleChatMute();
-      updateChatSoundBtn();
-      if (!nowMuted) Sound.playChatPing();
-    });
-  }
+
   if (aiLevelSelect) {
     aiLevelSelect.addEventListener('change', () => {
       aiLevel = getSelectedAILevel();
@@ -2506,6 +2513,7 @@
     if (newMoveItem && newMoveItem.side !== playerSide) {
       pendingSlideMove = newMoveItem.move;
       onSlideImpact = () => {
+        playMoveHaptic(Boolean(newMoveItem.captured));
         if (newMoveItem.captured) {
           triggerCaptureFX(newMoveItem.captured, newMoveItem.move.toR, newMoveItem.move.toC);
           Sound.playCapture();

@@ -44,7 +44,6 @@
           </button>
         <button id="btn-resume-autosave" class="btn btn-secondary hidden">Mở ván tự động lưu</button>
         <button id="btn-pvp-lobby" class="btn btn-secondary hidden">Phòng PvP</button>
-        <button id="btn-sound" class="btn-icon" title="Bật/Tắt âm thanh" aria-label="Bật/Tắt âm thanh"></button>
         <div class="control-group" id="ai-controls-group">
           <label class="control-item" title="Độ khó Bot (1 Tân Thủ – 10 Chí Tôn)">
             <span>Cấp AI:</span>
@@ -97,13 +96,6 @@
             <h2 id="chat-panel-title" tabindex="-1">Chat Huấn Luyện Viên</h2>
           </div>
           <div class="chat-header-actions">
-            <button id="btn-chat-sound" class="btn-icon" title="Bật/Tắt âm thanh chat" aria-label="Bật/Tắt âm thanh chat" aria-pressed="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                <line class="chat-mute-slash" x1="3" y1="3" x2="21" y2="21"></line>
-              </svg>
-            </button>
             <button id="btn-toggle-key" class="btn-icon" title="Cài đặt Gemini API Key (tùy chọn)" aria-label="Cài đặt API Key">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
@@ -245,6 +237,13 @@
         <h3 id="settings-modal-title">Cài đặt</h3>
         <button id="btn-close-settings" class="btn-icon" aria-label="Đóng">✕</button>
       </div>
+      <fieldset class="settings-feedback">
+        <legend>Phản hồi</legend>
+        <label class="settings-switch">Âm thanh <input id="settings-sound" type="checkbox" role="switch"></label>
+        <label class="settings-switch">Âm thanh chat <input id="settings-chat-sound" type="checkbox" role="switch"></label>
+        <label class="settings-switch">Rung <input id="settings-haptics" type="checkbox" role="switch"></label>
+        <p id="settings-haptics-unavailable" class="hidden">Thiết bị này không hỗ trợ rung.</p>
+      </fieldset>
       <div class="pvp-section">
         <div class="pvp-form-grid">
           <label class="pvp-field" title="Kiểu chữ trên mặt quân">

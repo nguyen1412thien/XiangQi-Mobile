@@ -3890,17 +3890,6 @@ body[data-theme="forest"] .board-wrapper {
   text-align: left;
 }
 
-#btn-sound {
-  width: 100%;
-  justify-content: start;
-  gap: 8px;
-  padding-inline: 10px;
-}
-
-#btn-sound::after {
-  content: "Âm thanh";
-}
-
 .match-toolbar {
   flex-shrink: 0;
   padding-top: 6px;
@@ -4269,4 +4258,60 @@ dialog.modal-backdrop .modal-header {
     max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top) - 12px));
     padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
+}
+
+.settings-feedback {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-feedback legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.settings-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-switch input {
+  appearance: none;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.settings-switch input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.settings-switch input:checked {
+  background: var(--accent);
+}
+
+.settings-switch input:checked::before {
+  margin-inline-start: 21px;
+}
+
+.settings-switch input:disabled,
+#settings-haptics-unavailable {
+  opacity: .65;
 }
