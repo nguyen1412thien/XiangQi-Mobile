@@ -1359,9 +1359,7 @@
     if (actions.dataset.layout === layout) return;
     actions.dataset.layout = layout;
     actions.innerHTML = showsRematchChoices
-      ? isPvp
-        ? '<button class="btn btn-secondary" data-play-again="swap">Đổi phe</button><button class="btn btn-primary" data-play-again="keep">Đánh lại</button>'
-        : '<button class="btn btn-primary" data-play-again="keep">Đánh lại</button><button class="btn btn-secondary" data-play-again="swap">Đổi phe</button>'
+      ? '<button class="btn btn-secondary" data-play-again="swap">Đổi phe</button><button class="btn btn-primary" data-play-again="keep">Đánh lại</button>'
       : '<button class="btn btn-secondary" id="btn-overlay-review">Xem lại</button><button class="btn btn-primary" id="btn-overlay-new-game">Ván mới</button>';
 
     const review = actions.querySelector('#btn-overlay-review');
@@ -3104,7 +3102,6 @@
   }
 
   const homeScreen = document.getElementById('home-screen');
-  const exitScreen = document.getElementById('exit-screen');
   const matchScreen = document.querySelector('.app-container');
   const matchMenu = document.getElementById('game-controls');
   const resumeAutosave = document.getElementById('btn-resume-autosave');
@@ -3178,25 +3175,6 @@
   window.Capacitor?.Plugins?.App?.addListener('appStateChange', ({ isActive }) => {
     if (isActive) refreshPvpOnResume();
   }).catch(() => {});
-
-  document.getElementById('btn-exit').addEventListener('click', () => {
-    const nativeApp = window.Capacitor?.Plugins?.App;
-    if (window.Capacitor?.getPlatform() === 'android' && nativeApp) {
-      nativeApp.exitApp().catch(() => showExitScreen());
-    } else {
-      if (window.opener) window.close();
-      showExitScreen();
-    }
-  });
-  function showExitScreen() {
-    homeScreen.classList.add('hidden');
-    exitScreen.classList.remove('hidden');
-    exitScreen.querySelector('button').focus();
-  }
-  document.getElementById('btn-return-home').addEventListener('click', () => {
-    exitScreen.classList.add('hidden');
-    showHome();
-  });
 
   previousGame.then((data) => {
     if (data) resumeAutosave.classList.remove('hidden');

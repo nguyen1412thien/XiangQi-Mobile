@@ -410,13 +410,6 @@ body.mode-pvp .board-wrapper {
   }
 }
 
-.board-section {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
-}
-
 .status-banner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, max-content);
@@ -1370,13 +1363,6 @@ body[data-theme="pixel"] {
 }
 
 body[data-theme="pixel"] .panel,
-body[data-theme="pixel"] .board-section {
-  border-radius: 2px !important;
-  border: 2px solid #5c7352;
-  backdrop-filter: blur(5px);
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
-}
-
 body[data-theme="pixel"] .btn,
 body[data-theme="pixel"] .control-group,
 body[data-theme="pixel"] select,
@@ -1698,13 +1684,6 @@ body[data-theme="paper-map"] {
 }
 
 body[data-theme="paper-map"] .panel,
-body[data-theme="paper-map"] .board-section {
-  border-radius: 3px !important;
-  border: 2px solid #8c6e4b;
-  backdrop-filter: blur(5px);
-  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.55);
-}
-
 body[data-theme="paper-map"] .btn,
 body[data-theme="paper-map"] .control-group,
 body[data-theme="paper-map"] select,
@@ -2124,12 +2103,6 @@ body[data-theme="nulltale"] {
 }
 
 body[data-theme="nulltale"] .panel,
-body[data-theme="nulltale"] .board-section {
-  border-radius: 2px !important;
-  border: 2px solid #754a5c;
-  box-shadow: 4px 4px 0 #0a070b;
-}
-
 body[data-theme="nulltale"] .btn,
 body[data-theme="nulltale"] .control-group,
 body[data-theme="nulltale"] select,
@@ -2653,7 +2626,6 @@ body[data-theme="nulltale"] .hint-dot.capture {
 
   .board-section {
     height: 100%;
-    padding: 4px;
   }
 
   .board-space {
@@ -3058,12 +3030,8 @@ body[data-theme="forest"] {
     width: 100vw !important;
     height: 100dvh !important;
     max-width: none !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
-    background: #83a448;
   }
 
   body[data-theme="forest"] .status-banner {
@@ -4082,6 +4050,7 @@ body[data-theme="forest"] .match-toolbar {
   gap: 8px;
   width: min(100%, 480px);
   margin-inline: auto;
+  margin-block-start: 8px;
   padding: 0 20px max(8px, env(safe-area-inset-bottom));
 }
 
