@@ -17,7 +17,7 @@
   } = window.Xiangqi;
 
   const { chooseBestMove, evaluateMoveQuality, boardKey } = window.XiangqiAI;
-  const { answerQuestion, reactToBadMove } = window.XiangqiCoach;
+  const { answerQuestion, reactToBadMove, localAnswer } = window.XiangqiCoach;
   const Sound = window.XiangqiSound;
   const Diorama = window.XiangqiDiorama;
 
@@ -1525,7 +1525,7 @@
     if (typeof Worker !== 'function') return localTask(...args);
     let worker;
     try {
-      worker = new Worker('js/ai-worker.js?v=20261203');
+      worker = new Worker('js/ai-worker.js?v=20261205-coach');
       activeWorkers.add(worker);
       return await new Promise((resolve, reject) => {
         worker.onmessage = (event) => resolve(event.data);
@@ -2164,21 +2164,25 @@
 
   async function handleUserQuestion(q) {
     const trimmed = q.trim();
-    if (gameMode !== 'ai' || !trimmed) return;
+    if (gameMode !== 'ai' || !trimmed || chatMessagesEl.querySelector('[data-coach-pending]')) return;
     appendChatMsg('user', trimmed);
     chatHistory.push({ role: 'user', text: trimmed });
     const currentChat = chatHistory;
     const loadingEl = appendChatMsg('bot', 'Đang phân tích...');
+    loadingEl.dataset.coachPending = '';
+    const position = board;
     const res = await answerQuestion(
       trimmed,
-      { board, turn, history, playerSide, gameOver },
-      geminiApiKey
+      { board: position, turn, history: history.slice(), playerSide, gameOver },
+      geminiApiKey,
+      (lower, state) => runAiTask('localAnswer', [lower, state], localAnswer)
     );
+    delete loadingEl.dataset.coachPending;
     if (gameMode !== 'ai' || chatHistory !== currentChat || !matchVisible()) return;
     loadingEl.innerHTML = formatChatText(res.text);
     chatHistory.push({ role: 'bot', text: res.text });
     Sound.playChatPing();
-    if (res.highlightMove) {
+    if (res.highlightMove && position === board && !gameOver) {
       suggestedMove = res.highlightMove;
       renderHints();
     }

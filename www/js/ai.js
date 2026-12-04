@@ -936,16 +936,27 @@
     return `${side}:${fb.hashHi}:${fb.hashLo}`;
   }
 
-  function chooseBestMove(board, aiSide, level, historyNotations = [], recentPositions = []) {
+  const COACH_SEARCH = { ...AI_TIERS[10], depth: 16, timeMs: 14000, useBook: false };
+
+  function chooseBestMove(board, side, level, historyNotations = [], recentPositions = []) {
+    return search(board, side, level, historyNotations, recentPositions)?.move ?? null;
+  }
+
+  function analyze(board, side, recentHistory = []) {
+    const recentPositions = recentHistory.slice(-12).map(move => boardKey(move.boardBefore, move.side));
+    return search(board, side, 10, [], recentPositions, COACH_SEARCH);
+  }
+
+  function search(board, aiSide, level, historyNotations, recentPositions, analysisConfig = null) {
     const legal = getLegalMoves(board, aiSide);
     if (legal.length === 0) return null;
 
     const tierNum = Math.max(1, Math.min(10, Number(level) || 5));
-    const cfg = AI_TIERS[tierNum];
+    const cfg = analysisConfig ?? AI_TIERS[tierNum];
 
     if (cfg.useBook) {
       const bookMove = pickOpeningBookMove(board, aiSide, historyNotations, cfg.expandedBook);
-      if (bookMove) return bookMove;
+      if (bookMove) return { move: bookMove, score: 0, depth: 0 };
     }
 
     // Đếm lặp thế cờ bằng Zobrist key nhanh + fallback string key
@@ -995,8 +1006,8 @@
       fb.unmakeMove();
     }
 
-    if (rootMoves.length === 0) return legal[0];
-    if (rootMoves.length === 1) return decodeMove(rootMoves[0]);
+    if (rootMoves.length === 0) return { move: legal[0], score: 0, depth: 0 };
+    if (rootMoves.length === 1 && !analysisConfig) return { move: decodeMove(rootMoves[0]), score: 0, depth: 0 };
 
     searchNodes = 0;
     searchAborted = false;
@@ -1004,6 +1015,7 @@
 
     let bestMove = rootMoves[0];
     let prevScore = 0;
+    let completedDepth = 0;
 
     for (let depth = 1; depth <= cfg.depth; depth++) {
       if (depth > 1 && Date.now() > searchDeadline) break;
@@ -1087,6 +1099,7 @@
       if (!searchAborted) {
         bestMove = depthBestMove;
         prevScore = depthBestScore;
+        completedDepth = depth;
         // Đưa nước tốt nhất lên đầu cho vòng lặp Iterative Deepening tiếp theo
         const idx = rootMoves.indexOf(bestMove);
         if (idx > 0) {
@@ -1101,13 +1114,22 @@
       }
     }
 
-    return decodeMove(bestMove);
+    return {
+      move: decodeMove(bestMove),
+      score: prevScore,
+      depth: completedDepth,
+      forcedWin: prevScore >= MATE_SCORE - 100,
+      forcedLoss: prevScore <= -MATE_SCORE + 100,
+    };
   }
 
-  // Đánh giá độ tụt điểm của nước người chơi vừa đi (dùng fast engine depth 3)
+  // Keep automatic reviews bounded and only compare fully searched rounds.
   function evaluateMoveQuality(boardBefore, actualMove, playerSide, historyNotations = []) {
     const moves = getLegalMoves(boardBefore, playerSide);
-    if (moves.length === 0) return { drop: 0, bestMove: null };
+    if (!moves.some(move => move.fromR === actualMove.fromR && move.fromC === actualMove.fromC &&
+                            move.toR === actualMove.toR && move.toC === actualMove.toC)) {
+      return { drop: 0, bestMove: null };
+    }
 
     if (Array.isArray(historyNotations) && historyNotations.length <= 3) {
       const key = historyNotations.map(asLegacyBookMove).join(' ');
@@ -1118,38 +1140,36 @@
       }
     }
 
-    const cfg = AI_TIERS[5];
+    const cfg = AI_TIERS[9];
     const fb = new FastBoard(boardBefore);
-    const side = playerSide === 'r' ? RED : BLACK;
-    const opp = side ^ 1;
+    const opp = playerSide === 'r' ? BLACK : RED;
+    const actualPacked = ((actualMove.fromR * 9 + actualMove.fromC) << 7) | (actualMove.toR * 9 + actualMove.toC);
 
     searchNodes = 0;
     searchAborted = false;
-    searchDeadline = Date.now() + 120;
-
-    let bestScore = -INF;
-    let bestMove = moves[0];
-    let actualScore = 0;
-    const actualPacked = ((actualMove.fromR * 9 + actualMove.fromC) << 7) | (actualMove.toR * 9 + actualMove.toC);
-
-    for (const m of moves) {
-      const packed = ((m.fromR * 9 + m.fromC) << 7) | (m.toR * 9 + m.toC);
-      fb.makeMove(packed);
-      const score = -negamax(fb, opp, 2, -INF, INF, 1, true, cfg);
-      fb.unmakeMove();
-
-      if (packed === actualPacked) actualScore = score;
-      if (score > bestScore) {
-        bestScore = score;
-        bestMove = m;
+    searchDeadline = Date.now() + 400;
+    let result = { drop: 0, bestMove: actualMove };
+    for (let depth = 1; depth <= 3; depth++) {
+      let bestScore = -INF;
+      let bestMove = actualMove;
+      let actualScore = 0;
+      for (const move of moves) {
+        if (Date.now() >= searchDeadline) return result;
+        const packed = ((move.fromR * 9 + move.fromC) << 7) | (move.toR * 9 + move.toC);
+        fb.makeMove(packed);
+        const score = -negamax(fb, opp, depth, -INF, INF, 1, true, cfg);
+        fb.unmakeMove();
+        if (searchAborted) return result;
+        if (packed === actualPacked) actualScore = score;
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = move;
+        }
       }
+      result = { drop: Math.max(0, bestScore - actualScore), bestMove };
     }
-
-    return {
-      drop: Math.max(0, bestScore - actualScore),
-      bestMove,
-    };
+    return result;
   }
 
-  global.XiangqiAI = { chooseBestMove, evaluateMoveQuality, boardKey };
+  global.XiangqiAI = { chooseBestMove, evaluateMoveQuality, boardKey, analyze };
 })(window);

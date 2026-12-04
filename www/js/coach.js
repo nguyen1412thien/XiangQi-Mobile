@@ -10,7 +10,7 @@
     getLegalMoves,
   } = global.Xiangqi;
 
-  const { chooseBestMove } = global.XiangqiAI;
+  const { analyze } = global.XiangqiAI;
 
   const PIECE_BASE_VAL = { K: 10000, R: 9, C: 4.5, H: 4, E: 2, A: 2, P: 1 };
 
@@ -72,9 +72,10 @@
     return { red, black, diff: +(red - black).toFixed(1) };
   }
 
-  function suggestBestMove(board, side, historyNotations = []) {
-    const move = chooseBestMove(board, side, 3, historyNotations);
-    if (!move) return null;
+  function suggestBestMove(board, side, history) {
+    const analysis = analyze(board, side, history);
+    if (!analysis) return null;
+    const { move } = analysis;
     const notation = toNotation(board, move);
     const captured = board[move.toR][move.toC];
     const next = applyMove(board, move);
@@ -85,17 +86,12 @@
     const reasons = [];
     if (givesCheck) reasons.push('chiếu Tướng đối phương');
     if (captured) reasons.push(`ăn được quân **${PIECE_INFO[captured].name}**`);
-    if (!captured && !givesCheck) {
-      if (board[move.fromR][move.fromC][1] === 'R') reasons.push('đưa Xe ra trục thoáng kiểm soát bàn cờ');
-      else if (board[move.fromR][move.fromC][1] === 'H') reasons.push('phát triển Mã lên vị trí đẹp');
-      else if (board[move.fromR][move.fromC][1] === 'C') reasons.push('điều Pháo vào vị trí gây áp lực');
-      else reasons.push('củng cố thế trận và mở đường cho quân chủ lực');
-    }
-
+    if (analysis.forcedWin) reasons.push('bộ phân tích tìm thấy đường thắng');
+    if (analysis.forcedLoss) reasons.push('thế cờ vẫn có đường thua bắt buộc theo phân tích');
+    const detail = reasons.length ? ` — ${reasons.join(', ')}` : '';
     return {
       move,
-      notation,
-      text: `Gợi ý cho bạn: đi **${notation}** (${pieceName}) — giúp ${reasons.join(', ')}.`,
+      text: `Gợi ý **${notation}** (${pieceName})${detail}.`,
     };
   }
 
@@ -114,7 +110,16 @@
     const checkNote = inCheckNow ? `\n⚠️ Bên đang đi (**${turn === 'r' ? 'Đỏ' : 'Đen'}**) hiện **đang bị chiếu**!` : '';
     const mateNote = legalCount === 0 ? '\n🏁 Ván cờ đã kết thúc (hết nước đi hợp lệ).' : '';
 
-    return `**Đánh giá thế cờ hiện tại:**\n- Khai cuộc: **${opening}**\n- Lực lượng: Đỏ ${mat.red} – Đen ${mat.black} (${advText})\n- Bạn đang cầm **${sideText}**, đã đi tổng cộng **${history.length} nước**.${checkNote}${mateNote}`;
+    const analysis = analyze(board, turn, history);
+    let engineLine = '';
+    if (analysis?.depth > 0) {
+      const side = turn === 'r' ? 'Đỏ' : 'Đen';
+      const estimate = analysis.forcedWin ? `${side} có đường thắng` :
+        analysis.forcedLoss ? `${side} đang có đường thua bắt buộc` :
+        `${side} có điểm thế ${analysis.score >= 0 ? '+' : '−'}${(Math.abs(analysis.score) / 100).toFixed(1)}`;
+      engineLine = `\n- Phân tích máy: ${estimate} (độ sâu ${analysis.depth}).`;
+    }
+    return `**Đánh giá thế cờ hiện tại:**\n- Khai cuộc: **${opening}**\n- Lực lượng: Đỏ ${mat.red} – Đen ${mat.black} (${advText})\n- Bạn đang cầm **${sideText}**, đã đi tổng cộng **${history.length} nước**.${checkNote}${mateNote}${engineLine}`;
   }
 
   function reviewLastMove(state) {
@@ -125,17 +130,17 @@
     }
     const last = playerMoves[playerMoves.length - 1];
     const lastIdx = history.lastIndexOf(last);
-    const prevNotes = history.slice(0, Math.max(0, lastIdx)).map((h) => h.notation);
-    const bestForThatPos = chooseBestMove(last.boardBefore, playerSide, 3, prevNotes);
+    const previous = history.slice(0, lastIdx);
+    const bestForThatPos = analyze(last.boardBefore, playerSide, previous)?.move;
     if (!bestForThatPos) return `Nước **${last.notation}** là nước hợp lệ.`;
 
     const bestNote = toNotation(last.boardBefore, bestForThatPos);
     if (bestNote === last.notation) {
-      return `Nước **${last.notation}** vừa rồi của bạn rất chuẩn — trùng với nước tối ưu của máy!`;
+      return `Nước **${last.notation}** vừa rồi của bạn rất chuẩn — trùng với nước máy ưu tiên ở độ sâu đã phân tích!`;
     }
     const capBest = last.boardBefore[bestForThatPos.toR][bestForThatPos.toC];
     const extra = capBest ? ` (có cơ hội ăn **${PIECE_INFO[capBest].name}**)` : '';
-    return `Nước vừa rồi bạn đi **${last.notation}**. Ngoài ra, ở thế đó bạn có thể cân nhắc **${bestNote}**${extra} để tạo áp lực tốt hơn.`;
+    return `Nước vừa rồi bạn đi **${last.notation}**. Ngoài ra, ở thế đó bạn có thể cân nhắc **${bestNote}**${extra} theo phân tích của máy.`;
   }
 
   let cachedWorkingModel = null;
@@ -219,7 +224,7 @@
     throw new Error(lastError);
   }
 
-  async function answerQuestion(userText, state, apiKey) {
+  async function answerQuestion(userText, state, apiKey, analyzeOffline = localAnswer) {
     const lower = userText.toLowerCase().trim();
 
     // Nếu người dùng cấu hình Gemini API Key, ưu tiên gọi Gemini cho câu hỏi tự do
@@ -228,15 +233,15 @@
         const reply = await askGeminiIfConfigured(apiKey, userText, state);
         return { text: reply, highlightMove: null };
       } catch (err) {
+        const fallback = await analyzeOffline(lower, state);
         return {
-          text: `Không gọi được Gemini API (${err.message}). Mình trả lời bằng bộ phân tích tại chỗ nhé:\n\n` +
-            localAnswer(lower, state).text,
-          highlightMove: null,
+          ...fallback,
+          text: `Không gọi được Gemini API (${err.message}). Mình trả lời bằng bộ phân tích tại chỗ nhé:\n\n${fallback.text}`,
         };
       }
     }
 
-    return localAnswer(lower, state);
+    return analyzeOffline(lower, state);
   }
 
   function localAnswer(lower, state) {
@@ -248,13 +253,14 @@
       const sug = suggestBestMove(
         state.board,
         state.playerSide,
-        (state.history || []).map((h) => h.notation)
+        state.history
       );
       if (!sug) return { text: 'Không còn nước đi hợp lệ.', highlightMove: null };
       return { text: sug.text, highlightMove: sug.move };
     }
 
     if (lower.includes('đánh giá') || lower.includes('danh gia') || lower.includes('thế cờ') || lower.includes('ai thắng') || lower.includes('ưu thế')) {
+      if (state.gameOver) return { text: 'Ván cờ đã kết thúc. Bạn có thể hỏi mình nhận xét nước vừa rồi.', highlightMove: null };
       return { text: evaluatePositionText(state), highlightMove: null };
     }
 
@@ -301,5 +307,5 @@
     }
   }
 
-  global.XiangqiCoach = { answerQuestion, reactToBadMove };
+  global.XiangqiCoach = { answerQuestion, reactToBadMove, localAnswer };
 })(window);
