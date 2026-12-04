@@ -4482,3 +4482,62 @@ select:focus-visible {
 #game-controls .match-menu-actions .ui-icon {
   color: var(--accent);
 }
+
+#mobile-workspace-dialog .modal-card {
+  min-height: min(50dvh, 380px);
+  overscroll-behavior: contain;
+}
+
+#mobile-workspace-dialog .workspace-panel {
+  position: static !important;
+  display: flex;
+  width: 100% !important;
+  min-width: 0;
+  height: auto !important;
+  max-height: none;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  padding: 0;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  backdrop-filter: none;
+}
+
+#mobile-workspace-dialog .panel-title-drag h2 {
+  display: none;
+}
+
+#match-action-dialog {
+  width: min(340px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 18px;
+  border-radius: 24px;
+}
+
+#match-action-dialog h2 {
+  margin: 0 0 8px;
+}
+
+#match-action-dialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#match-action-dialog .btn {
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 999px !important;
+  white-space: normal;
+}
+
+#match-action-dialog .is-destructive {
+  background: #b4232a;
+  color: #fff;
+}
+
+#match-action-dialog .btn:only-of-type,
+#match-action-cancel.hidden + .btn {
+  grid-column: 1 / -1;
+}

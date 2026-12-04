@@ -1664,12 +1664,24 @@
       openDialog(newGameConfirmation);
     }
   });
-  btnResign.addEventListener('click', () => {
-    if (gameMode === 'pvp') {
-      if (pvpRoom?.status === 'playing' && window.confirm('Đầu hàng ván cờ này? Đối phương sẽ được tính thắng.')) requestPvpResign();
+  btnResign.addEventListener('click', async () => {
+    const isPvp = gameMode === 'pvp';
+    const roomId = pvpRoomId;
+    const gameId = pvpRoom?.gameId;
+    if (gameOver || (isPvp && pvpRoom?.status !== 'playing')) return;
+    const confirmed = await presentMatchAction({
+      title: 'Đầu hàng ván cờ này?',
+      message: 'Đối phương sẽ được tính thắng.',
+      action: 'Đầu hàng',
+      destructive: true,
+    });
+    if (!confirmed || gameOver) return;
+    if (isPvp) {
+      if (pvpRoomId === roomId && pvpRoom?.gameId === gameId && pvpRoom?.status === 'playing') {
+        await requestPvpResign();
+      }
       return;
     }
-    if (gameOver || !window.confirm('Đầu hàng ván cờ này? Đối phương sẽ được tính thắng.')) return;
     cancelAiTasks();
     aiThinking = false;
     stopReplayAuto();
@@ -1735,8 +1747,8 @@
     });
   }
   let configuredSide = playerSideSelect.value;
-  playerSideSelect.addEventListener('change', () => {
-    if (!confirmReplacement('đổi phe và bắt đầu ván mới')) {
+  playerSideSelect.addEventListener('change', async () => {
+    if (!await confirmReplacement('Đổi phe và bắt đầu ván mới')) {
       playerSideSelect.value = configuredSide;
       return;
     }
@@ -2065,7 +2077,7 @@
         </div>
       `;
       row.querySelector('.btn-load').addEventListener('click', async () => {
-        if (!await confirmDeparture('mở ván đã lưu')) return;
+        if (!await confirmDeparture('Mở ván đã lưu')) return;
         setGameMode(item.data.mode === 'local' ? 'local' : 'ai', false, true, false);
         stopReplayAuto();
         restoreGameData(item.data);
@@ -2074,7 +2086,7 @@
         if (gameMode === 'ai' && turn !== playerSide && !gameOver) triggerAI();
       });
       row.querySelector('.btn-replay').addEventListener('click', async () => {
-        if (!await confirmDeparture('phát lại ván đã lưu')) return;
+        if (!await confirmDeparture('Phát lại ván đã lưu')) return;
         setGameMode(item.data.mode === 'local' ? 'local' : 'ai', false, true, false);
         stopReplayAuto();
         restoreGameData(item.data);
@@ -2751,9 +2763,9 @@
         return true;
       }
       if (pvpRoom?.status === 'finished') return true;
-      window.alert(data.error || 'Chưa thể đầu hàng. Vui lòng thử lại.');
+      await showMatchError(data.error || 'Chưa thể đầu hàng. Vui lòng thử lại.');
     } catch {
-      window.alert('Lỗi kết nối tới phòng PvP. Vui lòng thử lại.');
+      await showMatchError('Lỗi kết nối tới phòng PvP. Vui lòng thử lại.');
     } finally {
       pvpResigning = false;
     }
@@ -3063,7 +3075,7 @@
     });
   }
   document.addEventListener('click', (e) => {
-    if (visualTheme !== 'forest') return;
+    if (visualTheme !== 'forest' || mobileLayout.matches) return;
     if (
       (chatPanelEl && chatPanelEl.contains(e.target)) ||
       (movesPanelEl && movesPanelEl.contains(e.target)) ||
@@ -3079,7 +3091,7 @@
   if (btnCreateRoom) btnCreateRoom.addEventListener('click', createPvpRoom);
   if (btnJoinRoom) btnJoinRoom.addEventListener('click', () => joinPvpRoom(pvpJoinCodeInput?.value));
   if (btnLeaveRoom) btnLeaveRoom.addEventListener('click', async () => {
-    if (!await confirmDeparture('rời phòng')) return;
+    if (!await confirmDeparture('Rời phòng')) return;
     showHome();
     openPvpModal();
   });
@@ -3124,13 +3136,48 @@
     return !matchScreen.classList.contains('hidden');
   }
 
+  const matchActionDialog = document.getElementById('match-action-dialog');
+  const matchActionTitle = document.getElementById('match-action-title');
+  const matchActionMessage = document.getElementById('match-action-message');
+  const matchActionCancel = document.getElementById('match-action-cancel');
+  const matchActionAccept = document.getElementById('match-action-accept');
+
+  function presentMatchAction({ title, message, action, destructive = false, notice = false }) {
+    if (matchActionDialog.open) return Promise.resolve(false);
+    const previous = document.querySelector('dialog[open]');
+    matchActionDialog.returnValue = '';
+    matchActionTitle.textContent = title;
+    matchActionMessage.textContent = message;
+    matchActionCancel.classList.toggle('hidden', notice);
+    matchActionAccept.classList.toggle('is-destructive', destructive);
+    matchActionAccept.textContent = action;
+    return new Promise((resolve) => {
+      matchActionDialog.addEventListener('close', () => {
+        const accepted = matchActionDialog.returnValue === 'accept';
+        if ((!accepted || notice) && previous && !document.querySelector('dialog[open]')) {
+          openDialog(previous);
+        }
+        resolve(accepted);
+      }, { once: true });
+      openDialog(matchActionDialog);
+    });
+  }
+
+  function showMatchError(message) {
+    return presentMatchAction({ title: 'Không thể hoàn tất thao tác', message, action: 'Đóng', notice: true });
+  }
+
   function confirmReplacement(action) {
     const active = gameMode === 'pvp' ? pvpRoom?.status === 'playing' : !gameOver;
-    return !matchVisible() || !active || window.confirm(`Ván hiện tại sẽ kết thúc. Bạn có muốn ${action}?`);
+    return !matchVisible() || !active || presentMatchAction({
+      title: `${action}?`,
+      message: 'Ván hiện tại sẽ kết thúc.',
+      action,
+    });
   }
 
   async function confirmDeparture(action) {
-    if (!confirmReplacement(action)) return false;
+    if (!await confirmReplacement(action)) return false;
     return pvpRoom?.status !== 'playing' || await requestPvpResign();
   }
 
@@ -3196,7 +3243,7 @@
   });
   document.getElementById('btn-home').addEventListener('click', async () => {
     matchMenu.close();
-    if (await confirmDeparture('về menu chính')) showHome();
+    if (await confirmDeparture('Về menu chính')) showHome();
   });
   function refreshPvpOnResume() {
     if (gameMode !== 'pvp' || !pvpRoomId || !pvpToken) return;
@@ -3218,7 +3265,7 @@
   });
   resumeAutosave.addEventListener('click', async () => {
     const data = await previousGame;
-    if (!data || !await confirmDeparture('mở ván tự động lưu')) return;
+    if (!data || !await confirmDeparture('Mở ván tự động lưu')) return;
     matchMenu.close();
     setGameMode(data.mode === 'local' ? 'local' : 'ai', false, true, false);
     if (restoreGameData(data) && gameMode === 'ai' && turn !== playerSide && !gameOver) triggerAI(450);
@@ -3264,45 +3311,46 @@
 
 
     const mobilePanelSwitch = mainLayout.querySelector('.mobile-panel-switch');
-    const mobilePanelButtons = mobilePanelSwitch.querySelectorAll('button');
+
+    const workspaceDialog = document.getElementById('mobile-workspace-dialog');
+    const workspaceCard = workspaceDialog.querySelector('.modal-card');
+    const workspaceTitle = document.getElementById('mobile-workspace-title');
 
     function setMobilePanel(panelId) {
+      const previous = appContainer.dataset.mobilePanel;
+      if (previous === panelId) return;
+      if (previous) {
+        workspaceDialog.close();
+        const previousPanel = previous === 'chat' ? chatPanel : movesPanel;
+        mainLayout.appendChild(previousPanel);
+      }
+
       appContainer.dataset.mobilePanel = panelId;
-      document.getElementById('btn-toggle-moves').setAttribute('aria-expanded', String(panelId === 'moves'));
-      document.getElementById('btn-coach').setAttribute('aria-expanded', String(panelId === 'chat' && gameMode !== 'pvp'));
-      document.getElementById('btn-toggle-chat').setAttribute('aria-expanded', String(panelId === 'chat' && gameMode === 'pvp'));
-      mobilePanelButtons.forEach((button) => {
-        button.setAttribute('aria-expanded', String(button.dataset.mobilePanelButton === panelId));
-      });
-      if (panelId === 'chat' || !mobileChatPreview.textContent) clearMobileChatPreview();
+      btnToggleMoves.setAttribute('aria-expanded', String(panelId === 'moves'));
+      btnCoach.setAttribute('aria-expanded', String(panelId === 'chat' && gameMode === 'ai'));
+      btnToggleChat.setAttribute('aria-expanded', String(panelId === 'chat' && gameMode === 'pvp'));
+      if (!panelId) return;
+
+      const panel = panelId === 'chat' ? chatPanel : movesPanel;
+      workspaceTitle.textContent = panel.querySelector('h2').textContent;
+      workspaceCard.appendChild(panel);
+      openDialog(workspaceDialog);
       if (panelId === 'chat') {
+        clearMobileChatPreview();
         chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
       }
     }
 
-    mobilePanelButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        const panelId = button.dataset.mobilePanelButton;
-        if (panelId === 'chat' && gameMode === 'local') return;
-        const isOpen = appContainer.dataset.mobilePanel === panelId;
-        setMobilePanel(isOpen ? '' : panelId);
-        if (!isOpen) {
-          const panel = document.getElementById(button.getAttribute('aria-controls'));
-          panel.querySelector('h2, button').focus({ preventScroll: true });
-        }
-      });
+    workspaceDialog.addEventListener('close', () => {
+      if (!workspaceDialog.open) setMobilePanel('');
+    });
+    workspaceDialog.addEventListener('click', (event) => {
+      if (event.target === workspaceDialog) workspaceDialog.close();
     });
 
     document.getElementById('game-controls').addEventListener('click', (e) => {
       if (!mobileLayout.matches || !e.target.closest('#btn-new-game, #btn-saves, #btn-pvp-lobby')) return;
       setMobilePanel('');
-    });
-
-    appContainer.addEventListener('keydown', (e) => {
-      if (matchMenu.open || e.key !== 'Escape' || !mobileLayout.matches || !appContainer.dataset.mobilePanel) return;
-      const button = mobilePanelSwitch.querySelector('[aria-expanded="true"]');
-      setMobilePanel('');
-      (button?.dataset.mobilePanelButton === 'moves' ? btnToggleMoves : gameMode === 'pvp' ? document.getElementById('btn-match-menu') : btnCoach).focus({ preventScroll: true });
     });
 
     const splittersV = Array.from(document.querySelectorAll('.splitter'));
@@ -3357,6 +3405,7 @@
     }
 
     function applyLayout() {
+      setMobilePanel('');
       mainLayout.replaceChildren();
       stackCol.replaceChildren();
 
@@ -3441,11 +3490,11 @@
 
     function toggleMatchPanel(id, event) {
       if (id === 'chat' && gameMode === 'local') return;
-      if (visualTheme === 'forest') {
+      if (mobileLayout.matches) {
+        setMobilePanel(id);
+      } else if (visualTheme === 'forest') {
         event.stopPropagation();
         (id === 'chat' ? btnForestChat : btnForestMoves).click();
-      } else if (mobileLayout.matches) {
-        mobilePanelSwitch.querySelector(`[data-mobile-panel-button="${id}"]`).click();
       } else {
         showChatPanel = id === 'chat' && !showChatPanel;
         showMovesPanel = id === 'moves' && !showMovesPanel;

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="css/style.css?v=20261204-compact-menu" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-in-app-dialogs" />
 </head>
 <body>
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -42,6 +42,17 @@
       <button type="button" class="btn btn-secondary" data-start-mode="pvp"><svg class="ui-icon mode-icon" aria-hidden="true" focusable="false"><use href="#icon-chat"></use></svg><span class="mode-label"><strong>PvP</strong><span>Chơi trực tuyến với người khác</span></span><svg class="ui-icon mode-chevron" aria-hidden="true" focusable="false"><use href="#icon-chevron"></use></svg></button>
     </nav>
   </main>
+
+  <dialog id="mobile-workspace-dialog" class="modal-backdrop" aria-labelledby="mobile-workspace-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="mobile-workspace-title"></h3>
+        <form method="dialog">
+          <button class="btn-icon" aria-label="Đóng"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button>
+        </form>
+      </div>
+    </div>
+  </dialog>
 
   <div class="app-container hidden">
     <dialog id="game-controls" class="match-menu" aria-label="Menu trong ván">
@@ -297,6 +308,15 @@
   </dialog>
 
   <!-- Modal Chọn Tùy Chọn Đánh Với Máy (AI) -->
+  <dialog id="match-action-dialog" class="match-menu" aria-labelledby="match-action-title" aria-describedby="match-action-message">
+    <h2 id="match-action-title"></h2>
+    <p id="match-action-message"></p>
+    <form method="dialog" class="new-game-confirmation-actions">
+      <button id="match-action-cancel" class="btn btn-secondary" value="cancel" autofocus>Tiếp tục</button>
+      <button id="match-action-accept" class="btn btn-primary" value="accept"></button>
+    </form>
+  </dialog>
+
   <dialog id="new-game-confirmation" class="match-menu" aria-labelledby="new-game-confirmation-title">
     <h2 id="new-game-confirmation-title">Bắt đầu ván mới?</h2>
     <p>Ván mới sẽ thay thế ván đang chơi.</p>
@@ -447,6 +467,6 @@
   <script src="js/coach.js?v=20261203"></script>
   <script src="js/qr.js?v=20261202"></script>
   <script src="js/forest-scene.js?v=6"></script>
-  <script src="js/app.js?v=20261204-compact-menu"></script>
+  <script src="js/app.js?v=20261204-in-app-dialogs"></script>
 </body>
 </html>
